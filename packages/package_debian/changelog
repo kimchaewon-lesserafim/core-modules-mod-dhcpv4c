@@ -1,3 +1,9 @@
+mod-dhcpv4c (0.1.0) unstable; urgency=medium
+
+  * Initial module code
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 23 Feb 2023 11:55:00 +0000
+
 my-new-component (0.0.0) unstable; urgency=medium
 
   * Initial release
