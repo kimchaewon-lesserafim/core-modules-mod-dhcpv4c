@@ -1,6 +1,8 @@
 /****************************************************************************
 **
-** Copyright (c) 2020 SoftAtHome
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2023 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -58,27 +60,84 @@
 **
 ****************************************************************************/
 
-#if !defined(__PHONEBOOK_H__)
-#define __PHONEBOOK_H__
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <fcntl.h>
+#include <errno.h>
 
-#ifdef __cplusplus
-extern "C"
-{
-#endif
-
-#include <stdint.h>
+#include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 
 #include <amxc/amxc.h>
 #include <amxc/amxc_macros.h>
 #include <amxp/amxp.h>
-#include <amxd/amxd_dm.h>
-#include <amxd/amxd_object.h>
-#include <amxo/amxo.h>
 
-amxd_dm_t * PRIVATE phonebook_get_dm(void);
+#include <amxm/amxm.h>
 
-#ifdef __cplusplus
+#include "mod_dhcpv4c.h"
+
+static int dhcpv4c_set_state_start(UNUSED const char* function_name,
+                                   UNUSED amxc_var_t* args,
+                                   UNUSED amxc_var_t* ret) {
+    amxc_var_set(int32_t, ret, 0);
+    return 0;
 }
-#endif
 
-#endif // __PHONEBOOK_H__
+static int dhcpv4c_set_state_stop(UNUSED const char* function_name,
+                                  UNUSED amxc_var_t* args,
+                                  UNUSED amxc_var_t* ret) {
+    amxc_var_set(int32_t, ret, 0);
+    return 0;
+}
+
+static int dummy_func(UNUSED const char* function_name,
+                      UNUSED amxc_var_t* args,
+                      amxc_var_t* ret) {
+    amxc_var_set(int32_t, ret, 0);
+    return 0;
+}
+
+static int dhcpv4c_renew(UNUSED const char* function_name,
+                         UNUSED amxc_var_t* args,
+                         UNUSED amxc_var_t* ret) {
+    return 0;
+}
+
+static int dhcpv4c_release(UNUSED const char* function_name,
+                           UNUSED amxc_var_t* args,
+                           UNUSED amxc_var_t* ret) {
+    return 0;
+}
+
+static int dhcpv4c_user_script(UNUSED const char* function_name,
+                               UNUSED amxc_var_t* args,
+                               UNUSED amxc_var_t* ret) {
+    SAH_TRACEZ_INFO(ME, "Mod-dhcpv4c does not support user scripts");
+    return 0;
+}
+
+static AMXM_CONSTRUCTOR mod_dhcpv4c_start(void) {
+    amxm_shared_object_t* so = amxm_so_get_current();
+    amxm_module_t* mod = NULL;
+
+    SAH_TRACEZ_INFO(ME, "mod-dhcpv4c start");
+
+    amxm_module_register(&mod, so, MOD_NAME);
+    amxm_module_add_function(mod, "dhcpv4c-start", dhcpv4c_set_state_start);
+    amxm_module_add_function(mod, "dhcpv4c-stop", dhcpv4c_set_state_stop);
+    amxm_module_add_function(mod, "client-change", dummy_func);
+    amxm_module_add_function(mod, "update-config", dummy_func);
+    amxm_module_add_function(mod, "dhcpv4c-renew", dhcpv4c_renew);
+    amxm_module_add_function(mod, "dhcpv4c-release", dhcpv4c_release);
+    amxm_module_add_function(mod, "user-script", dhcpv4c_user_script);
+
+    return 0;
+}
+
+static AMXM_DESTRUCTOR mod_dhcpv4c_stop(void) {
+    SAH_TRACEZ_INFO(ME, "mod-dhcpv4c stop");
+
+    amxp_timers_enable(false);
+    return 0;
+}

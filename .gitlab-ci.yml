@@ -1,7 +1,7 @@
 variables:
-  BUILD_DEPS: libamxc libamxp libamxd libamxo
+  BUILD_DEPS: libamxc libamxp libamxd libamxm sah-lib-sahtrace-dev
   TEST_DEPS: libamxj
-  BUILD_TARGET: my-new-component
+  BUILD_TARGET: mod-dhcpv4c
 
 include:
   - remote: 'https://gitlab.com/soft.at.home/ci/gitlab-ci/raw/main/ambiorix-default-pipeline.yml'
