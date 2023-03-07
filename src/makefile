@@ -25,6 +25,7 @@ CFLAGS += -Werror -Wall -Wextra \
           -Wwrite-strings -Wredundant-decls \
           -Wmissing-declarations -Wno-attributes \
           -Wno-format-nonliteral \
+          -D_GNU_SOURCE \
           -fPIC -g3 $(addprefix -I ,$(INCDIRS))
 
 ifeq ($(CC_NAME),g++)
