@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.2.0 - 2023-03-07(10:03:22 +0000)
+
+### New
+
+- Port the existing packet & options lib to amx
+
 ## Release v0.1.0 - 2023-02-23(11:55:00 +0000)
 
 ### New
