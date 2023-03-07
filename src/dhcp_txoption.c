@@ -74,7 +74,7 @@
 #include "dhcp_txoption.h"
 #include "dhcp_options.h"
 
-static unsigned char* convertByteStringToBytes(const char* buf, int* len) {
+static unsigned char* convert_byte_string_to_bytes(const char* buf, int* len) {
     const char* cp = NULL;
     int l = 0;
     unsigned char* result = NULL;
@@ -108,10 +108,14 @@ static void txoption_llist_clean(amxc_llist_it_t* it) {
 
 txoption_t* txoption_create(unsigned char option) {
     txoption_t* o = calloc(1, sizeof(txoption_t));
+    when_null_trace(o, exit, ERROR, "Failed to allocate txoption");
+
     SAH_TRACEZ_INFO(ME, "Create new TxOption[%d]", option);
 
     amxc_llist_it_init(&o->it);
     o->option = option_get(option);
+
+exit:
     return o;
 }
 
@@ -134,7 +138,7 @@ exit:
     return;
 }
 
-void txoption_deleteList(amxc_llist_t* option_list) {
+void txoption_delete_list(amxc_llist_t* option_list) {
     when_null(option_list, exit);
     SAH_TRACEZ_INFO(ME, "Delete TxOption list");
 
@@ -144,7 +148,7 @@ exit:
     return;
 }
 
-bool txoption_addToList(amxc_llist_t* option_list, txoption_t* option) {
+bool txoption_add_to_list(amxc_llist_t* option_list, txoption_t* option) {
     int ret = -1;
 
     when_null(option_list, exit);
@@ -156,7 +160,7 @@ exit:
     return ret == 0;
 }
 
-bool txoption_setRawData(txoption_t* option, unsigned char* value, int len) {
+bool txoption_set_raw_data(txoption_t* option, unsigned char* value, int len) {
     bool ret = true;
     when_null_trace(option, exit, ERROR, "Option pointer is NULL");
 
@@ -188,7 +192,7 @@ exit:
     return ret;
 }
 
-bool txoption_setData(txoption_t* option, const char* value) {
+bool txoption_set_data(txoption_t* option, const char* value) {
     bool ret = true;
     int len = 0;
     unsigned char* datastr = NULL;
@@ -202,7 +206,7 @@ bool txoption_setData(txoption_t* option, const char* value) {
         goto exit;
     }
 
-    datastr = convertByteStringToBytes(value, &len);
+    datastr = convert_byte_string_to_bytes(value, &len);
     if(datastr == NULL) {
         SAH_TRACEZ_INFO(ME, "Mapping to hex string failed");
         ret = false;
@@ -224,7 +228,7 @@ exit:
     return ret;
 }
 
-bool txoption_setIPv4Address(txoption_t* option, uint32_t addr) {
+bool txoption_set_ipv4_address(txoption_t* option, uint32_t addr) {
     bool ret = true;
     when_null_trace(option, exit, ERROR, "Option pointer is NULL");
 
@@ -237,6 +241,7 @@ bool txoption_setIPv4Address(txoption_t* option, uint32_t addr) {
     } else {
         SAH_TRACEZ_INFO(ME, "create new IP address");
         option->data.value_ptr = calloc(1, 4);
+        when_null_trace(option->data.value_ptr, exit, ERROR, "Failed to allocate value ptr");
     }
     memcpy(option->data.value_ptr, (char*) &addr, 4);
     option->data.len = 4;
@@ -245,7 +250,7 @@ exit:
     return ret;
 }
 
-txoption_t* txoption_find_optionId(amxc_llist_t* option_list, unsigned char optionId) {
+txoption_t* txoption_find_option_id(amxc_llist_t* option_list, unsigned char optionId) {
     const common_option_t* option = option_get(optionId);
     return txoption_find_option(option_list, option);
 }
@@ -267,7 +272,7 @@ exit:
     return txo;
 }
 
-bool txoption_writeOption(dhcp_packet_t* packet, unsigned char** poption, txoption_t* option) {
+bool txoption_write_option(dhcp_packet_t* packet, unsigned char** poption, txoption_t* option) {
     when_null(packet, exit);
     when_null(option, exit);
 
@@ -279,13 +284,13 @@ exit:
     return true;
 }
 
-void txoption_resetOption(txoption_t* option) {
+void txoption_reset_option(txoption_t* option) {
     if(option != NULL) {
         option->enable = false;
     }
 }
 
-t_optionPolicy string2OptionPolicy(const char* policy) {
+option_policy_t string_to_option_policy(const char* policy) {
     if(policy != NULL) {
         if(strcmp(policy, "requested") == 0) {
             return policy_requested;

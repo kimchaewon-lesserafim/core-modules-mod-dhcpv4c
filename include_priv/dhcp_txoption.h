@@ -70,10 +70,10 @@
 
 #include "dhcp_packet.h"
 
-typedef enum optionPolicy {
+typedef enum option_policy {
     policy_requested = 0,
     policy_always
-} t_optionPolicy;
+} option_policy_t;
 
 typedef struct txoption {
     bool enable;
@@ -85,15 +85,15 @@ typedef struct txoption {
 
 txoption_t* txoption_create(unsigned char option);
 void txoption_delete(txoption_t** option);
-void txoption_deleteList(amxc_llist_t* option_list);
-bool txoption_addToList(amxc_llist_t* option_list, txoption_t* option);
-bool txoption_setRawData(txoption_t* option, unsigned char* value, int len);
-bool txoption_setData(txoption_t* option, const char* value);
-bool txoption_setIPv4Address(txoption_t* option, uint32_t addr);
-txoption_t* txoption_find_optionId(amxc_llist_t* option_list, unsigned char optionId);
+void txoption_delete_list(amxc_llist_t* option_list);
+bool txoption_add_to_list(amxc_llist_t* option_list, txoption_t* option);
+bool txoption_set_raw_data(txoption_t* option, unsigned char* value, int len);
+bool txoption_set_data(txoption_t* option, const char* value);
+bool txoption_set_ipv4_address(txoption_t* option, uint32_t addr);
+txoption_t* txoption_find_option_id(amxc_llist_t* option_list, unsigned char optionId);
 txoption_t* txoption_find_option(amxc_llist_t* option_list, const common_option_t* option);
-bool txoption_writeOption(dhcp_packet_t* packet, unsigned char** poption, txoption_t* option);
-void txoption_resetOption(txoption_t* option);
-t_optionPolicy string2OptionPolicy(const char* policy);
+bool txoption_write_option(dhcp_packet_t* packet, unsigned char** poption, txoption_t* option);
+void txoption_reset_option(txoption_t* option);
+option_policy_t string_to_option_policy(const char* policy);
 
 #endif // __DHCP_TXOPTION_H__

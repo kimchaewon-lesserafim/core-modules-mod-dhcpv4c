@@ -320,6 +320,7 @@ static int sys_recv_checksum(struct iphdr* iphdr, struct udphdr* udph) {
 #endif
 
     pseudogram = calloc(1, psize);
+    when_null_trace(pseudogram, exit, ERROR, "Failed to allocate pseudogram");
     memcpy(pseudogram, (char*) &psh, sizeof(struct pheader));
 
 #ifdef __FAVOR_BSD
