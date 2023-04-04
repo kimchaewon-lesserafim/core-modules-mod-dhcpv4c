@@ -81,6 +81,7 @@
 
 #include "dhcp_packet.h"
 #include "dhcp_options.h"
+#include "mod_dhcpv4c.h"
 
 #define MAX_IPHDR_LEN 60
 #define UDPHDR_LEN 8
@@ -319,7 +320,7 @@ static int sys_recv_checksum(struct iphdr* iphdr, struct udphdr* udph) {
     psize = sizeof(struct pheader) + ntohs(udph->len);
 #endif
 
-    pseudogram = calloc(1, psize);
+    pseudogram = (char*) calloc(1, psize);
     when_null_trace(pseudogram, exit, ERROR, "Failed to allocate pseudogram");
     memcpy(pseudogram, (char*) &psh, sizeof(struct pheader));
 
@@ -353,12 +354,12 @@ int sys_recv_dhcp_packet_raw(int s, dhcp_packet_t* packet, unsigned char bootp_o
     uint16_t iphdr_len = 0;
     uint32_t packet_size = 0;
     int csum_ok = 0;
-    int ret = 0;
+    int ret = -1;
 
     when_null_trace(packet, out_nofree, ERROR, "Packet is NULL");
     buff_siz = sizeof(packet->raw) + MAX_IPHDR_LEN + UDPHDR_LEN; //room for IP-header
 
-    buff = calloc(1, buff_siz);
+    buff = (char*) calloc(1, buff_siz);
     when_null_trace(buff, out_nofree, ERROR, "Calloc failed");
 
     memset(&from, 0, addr_len);
@@ -404,10 +405,10 @@ int sys_recv_dhcp_packet_raw(int s, dhcp_packet_t* packet, unsigned char bootp_o
 
     // extract DHCP message type
     if(packet->options_valid && (packet->dhcp_option[TAG_DHCP_MSG_TYPE].len == 1)) {
-        packet->packet_type = *(packet->dhcp_option[TAG_DHCP_MSG_TYPE].value_ptr);
+        packet->packet_type = (dhcp_msg_type_t) *(packet->dhcp_option[TAG_DHCP_MSG_TYPE].value_ptr);
     }
 
-    ret = 1;
+    ret = 0;
 
 out:
     free(buff);

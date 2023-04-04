@@ -64,25 +64,53 @@
 
 #include <stdint.h>
 
-#define ERR_NO_ERROR 0
-#define ERR_COM_NO_MEM 1
-#define ERR_COM_NO_RESOURCES 2
-#define ERR_COM_INV_PARAM 3
-#define ERR_COM_INV_CONFIG 4
-#define ERR_COM_INV_MSG 5
-#define ERR_COM_INV_STATE 6
-#define ERR_COM_UNEXP_COND 7
-#define ERR_COM_INV_ID 8
-#define ERR_COM_EAGAIN 9
+#include <amxc/amxc.h>
+#include <amxp/amxp_timer.h>
 
-#define ERR_COM_TIMEOUT 0x81
-#define ERR_COM_INIT_FAIL 0x86
+#define ERR_NO_ERROR         0
+#define ERR_COM_NO_MEM       1
+#define ERR_COM_NO_RESOURCES 2
+#define ERR_COM_INV_PARAM    3
+#define ERR_COM_INV_CONFIG   4
+#define ERR_COM_INV_MSG      5
+#define ERR_COM_INV_STATE    6
+#define ERR_COM_UNEXP_COND   7
+#define ERR_COM_INV_ID       8
+#define ERR_COM_EAGAIN       9
+#define ERR_COM_TIMEOUT      0x81
+#define ERR_COM_INIT_FAIL    0x86
+
+#define DHCLIENT_ERR_NONE                   0
+#define DHCLIENT_ERR_LOCAL_RELEASE          1
+#define DHCLIENT_ERR_REMOTE_NACK            2
+#define DHCLIENT_ERR_RENEWING_TIMEOUT       3
+#define DHCLIENT_ERR_REBINDING_TIMEOUT      4
+#define DHCLIENT_ERR_REQUESTING_TIMEOUT     5
+#define DHCLIENT_ERR_INFORM_TIMEOUT         6
+#define DHCLIENT_ERR_XID_FAILURE            7
+#define DHCLIENT_ERR_SERVER_IP_FAILURE      8
+#define DHCLIENT_ERR_IP_ADDR_FAILURE        9
+#define DHCLIENT_ERR_STATE_FAILURE          10
+#define DHCLIENT_ERR_MSG_FAILURE            11
+#define DHCLIENT_ERR_LINK_FAILURE           12
+#define DHCLIENT_ERR_AUTHENTICATION_FAILURE 13
 
 #define str_empty(x) ((x == NULL) || (*x == '\0'))
 
-uint32_t ip2classfullmask(uint32_t ip);
+#define INFINITE_DELAY INT32_MAX
+
+#define DHCP_IP_QUAD(addr) ((unsigned char*) &addr)[0], ((unsigned char*) &addr)[1], ((unsigned char*) &addr)[2], ((unsigned char*) &addr)[3]
+
+uint32_t ip_to_classfull_mask(uint32_t ip);
 
 // Create a raw socket and attach filter on it
-int dhcp_util_create_raw_socket(const char* ifname, int port);
+int dhcp_util_create_raw_socket(const char* ifname, unsigned int port);
+
+char* bin_to_hex(unsigned char* bin, int len);
+unsigned char* hex_to_bin(const char* hex, unsigned int* len);
+void get_timestamp(struct timeval* now);
+void set_timer(amxp_timer_t* timer, struct timeval* tv);
+void randomize_time(struct timeval* time, struct timeval* res);
+void init_rand(void);
 
 #endif // __DHCP_UTIL_H__

@@ -76,19 +76,68 @@
 #include <amxm/amxm.h>
 
 #include "mod_dhcpv4c.h"
+#include "dhcp_interface.h"
+#include "dhcp_lease.h"
+#include "dhcp_state.h"
+#include "dhcp_util.h"
 
 static int dhcpv4c_set_state_start(UNUSED const char* function_name,
-                                   UNUSED amxc_var_t* args,
+                                   amxc_var_t* args,
                                    UNUSED amxc_var_t* ret) {
-    amxc_var_set(int32_t, ret, 0);
-    return 0;
+    dhcp_interface_t* intf = NULL;
+    const char* intf_name = GET_CHAR(args, "IfName");
+    int rv = -1;
+
+    when_str_empty_trace(intf_name, exit, ERROR, "Given interface name is empty");
+
+    // Find iface by Ifname
+    intf = dhcp_interface_find(intf_name);
+    if(intf == NULL) {
+        dhcp_interface_new(&intf, intf_name);
+    }
+    when_null_trace(intf, exit, ERROR, "Could not get/create dhcp interface for intf %s", intf_name);
+    // If present, find lease
+    // If not, create new iface/lease
+    if(intf->lease == NULL) {
+        dhcp_lease_new(&intf->lease, "default", intf);
+    }
+    when_null_trace(intf->lease, exit, ERROR, "Could not get/create dhcp lease for intf %s", intf_name);
+
+    // set ReqOptions
+    amxc_var_copy(&intf->lease->req_options, GET_ARG(args, "ReqOption"));
+    // set SentOptions
+    amxc_var_copy(&intf->lease->sent_options, GET_ARG(args, "SentOption"));
+
+    // apply config and start the actual dhcp process
+    dhcp_lease_enable(intf->lease);
+    dhcp_state_start(intf->lease);
+
+    rv = 0;
+
+exit:
+    return rv;
 }
 
 static int dhcpv4c_set_state_stop(UNUSED const char* function_name,
-                                  UNUSED amxc_var_t* args,
+                                  amxc_var_t* args,
                                   UNUSED amxc_var_t* ret) {
-    amxc_var_set(int32_t, ret, 0);
-    return 0;
+    dhcp_interface_t* intf = NULL;
+    const char* intf_name = GET_CHAR(args, "IfName");
+    int rv = -1;
+
+    when_str_empty_trace(intf_name, exit, ERROR, "Given interface name is empty");
+
+    intf = dhcp_interface_find(intf_name);
+    when_null_trace(intf, exit, ERROR, "Could not get dhcp interface for intf %s", intf_name);
+    when_null_trace(intf->lease, exit, ERROR, "Could not get dhcp lease for intf %s", intf_name);
+
+    dhcp_state_release(intf->lease);
+    dhcp_lease_disable(intf->lease);
+
+    rv = 0;
+
+exit:
+    return rv;
 }
 
 static int dummy_func(UNUSED const char* function_name,
@@ -117,27 +166,40 @@ static int dhcpv4c_user_script(UNUSED const char* function_name,
     return 0;
 }
 
+static int dhcpv4c_raw_sock_handler(UNUSED const char* function_name,
+                                    amxc_var_t* args,
+                                    UNUSED amxc_var_t* ret) {
+    dhcp_interface_dhcp_raw_read_handler(args);
+    return 0;
+}
+
 static AMXM_CONSTRUCTOR mod_dhcpv4c_start(void) {
     amxm_shared_object_t* so = amxm_so_get_current();
     amxm_module_t* mod = NULL;
+    int ret = -1;
 
     SAH_TRACEZ_INFO(ME, "mod-dhcpv4c start");
 
-    amxm_module_register(&mod, so, MOD_NAME);
-    amxm_module_add_function(mod, "dhcpv4c-start", dhcpv4c_set_state_start);
-    amxm_module_add_function(mod, "dhcpv4c-stop", dhcpv4c_set_state_stop);
-    amxm_module_add_function(mod, "client-change", dummy_func);
-    amxm_module_add_function(mod, "update-config", dummy_func);
-    amxm_module_add_function(mod, "dhcpv4c-renew", dhcpv4c_renew);
-    amxm_module_add_function(mod, "dhcpv4c-release", dhcpv4c_release);
-    amxm_module_add_function(mod, "user-script", dhcpv4c_user_script);
+    ret = amxm_module_register(&mod, so, MOD_NAME);
+    ret |= amxm_module_add_function(mod, "dhcpv4c-start", dhcpv4c_set_state_start);
+    ret |= amxm_module_add_function(mod, "dhcpv4c-stop", dhcpv4c_set_state_stop);
+    ret |= amxm_module_add_function(mod, "client-change", dummy_func);
+    ret |= amxm_module_add_function(mod, "update-config", dummy_func);
+    ret |= amxm_module_add_function(mod, "dhcpv4c-renew", dhcpv4c_renew);
+    ret |= amxm_module_add_function(mod, "dhcpv4c-release", dhcpv4c_release);
+    ret |= amxm_module_add_function(mod, "user-script", dhcpv4c_user_script);
+    ret |= amxm_module_add_function(mod, "raw-sock-handler", dhcpv4c_raw_sock_handler);
 
-    return 0;
+    init_rand();
+
+    return ret;
 }
 
 static AMXM_DESTRUCTOR mod_dhcpv4c_stop(void) {
     SAH_TRACEZ_INFO(ME, "mod-dhcpv4c stop");
 
+    dhcp_interface_cleanup();
     amxp_timers_enable(false);
+
     return 0;
 }

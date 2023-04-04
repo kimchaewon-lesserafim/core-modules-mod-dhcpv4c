@@ -347,7 +347,7 @@ int write_optionstr(dhcp_packet_p packet,
 int write_optionraw(dhcp_packet_p packet,
                     unsigned char** poption_str,
                     unsigned char option_type,
-                    unsigned char* buf,
+                    const unsigned char* buf,
                     unsigned long buf_len);
 unsigned char* get_suboption_ptr(unsigned char* option_value_ptr,
                                  unsigned char len,

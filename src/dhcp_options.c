@@ -73,6 +73,7 @@
 #include "dhcp_util.h"
 #include "dhcp_packet.h"
 #include "dhcp_options.h"
+#include "mod_dhcpv4c.h"
 
 #define WRITE_MAGIC(P) memcpy(P, (char*) MAGIC_COOKIE, 4); P += 4
 
@@ -93,7 +94,7 @@ static bool option_length_rt_encap(const unsigned char* value, const unsigned ch
 static bool option_length_sip_serv(const unsigned char* value, const unsigned char len, const common_option_t* option);
 static bool option_value_check_encap(unsigned char code_len, unsigned char* value_ptr, unsigned char value_len);
 
-static const char MAGIC_COOKIE[4] = { 0x63, 0x82, 0x53, 0x63 };
+static const unsigned char MAGIC_COOKIE[4] = { 0x63, 0x82, 0x53, 0x63 };
 
 /* DHCP Option names, formats and codes, from RFC2132.
 
@@ -531,8 +532,8 @@ const common_option_t* option_get(unsigned char option_code) {
 // Check if a suboption is allowed for an option code
 bool option_suboption_allowed(unsigned char option_code) {
     const common_option_t* option = option_get(option_code);
-    char* enterprise_str = NULL;
-    char* suboption_str = NULL;
+    const char* enterprise_str = NULL;
+    const char* suboption_str = NULL;
 
     enterprise_str = strstr(option->format, "Evv");
     if((suboption_str = strrchr(option->format, 'E')) == NULL) {
@@ -565,7 +566,7 @@ void parse_dhcpoptions(dhcp_packet_p packet) {
 
     // in case the options were valid until now, check if the filename
     // and/or server name sections have been overloaded for options
-    when_true(packet->options_valid == 0, exit);
+    when_true_trace(packet->options_valid == 0, exit, INFO, "Options are not valid");
     switch(packet->dhcp_option[TAG_OPTION_OVERLOAD].len) {
     case 0:
         // no overload option: stop parsing
@@ -651,7 +652,7 @@ exit:
 
 int write_magic(dhcp_packet_p packet, unsigned char** poption_ptr) {
     unsigned short packet_size_incr = 0;
-    int ret = 0;
+    int ret = -1;
 
     when_null_trace(packet, exit, ERROR, "Packet ptr is NULL");
     when_null_trace(poption_ptr, exit, ERROR, "poption_ptr is NULL");
@@ -666,7 +667,7 @@ int write_magic(dhcp_packet_p packet, unsigned char** poption_ptr) {
 
     WRITE_MAGIC(*poption_ptr);
     packet->packet_size += packet_size_incr;
-    ret = 1;
+    ret = 0;
 
 exit:
     return ret;
@@ -674,7 +675,7 @@ exit:
 
 int write_endoption(dhcp_packet_p packet, unsigned char** poption_ptr) {
     unsigned short packet_size_incr = 0;
-    int ret = 0;
+    int ret = -1;
 
     when_null_trace(packet, exit, ERROR, "Packet ptr is NULL");
     when_null_trace(poption_ptr, exit, ERROR, "poption_ptr is NULL");
@@ -683,7 +684,7 @@ int write_endoption(dhcp_packet_p packet, unsigned char** poption_ptr) {
 
     WRITE_ENDOPTION((*poption_ptr));
     packet->packet_size += packet_size_incr;
-    ret = 1;
+    ret = 0;
 
 exit:
     return ret;
@@ -694,7 +695,7 @@ int write_optionchar(dhcp_packet_p packet,
                      unsigned char option_type,
                      unsigned char value) {
     unsigned short size = 0;
-    int ret = 0;
+    int ret = -1;
 
     when_null_trace(packet, exit, ERROR, "Packet ptr is NULL");
     when_null_trace(poption_ptr, exit, ERROR, "poption_ptr is NULL");
@@ -706,7 +707,7 @@ int write_optionchar(dhcp_packet_p packet,
     *(*poption_ptr)++ = value;
 
     packet->packet_size += size;
-    ret = 1;
+    ret = 0;
 
 exit:
     return ret;
@@ -717,7 +718,7 @@ int write_optiondword(dhcp_packet_p packet,
                       unsigned char option_type,
                       uint32_t value) {
     unsigned short packet_size_incr = 0;
-    int ret = 0;
+    int ret = -1;
 
     when_null_trace(packet, exit, ERROR, "Packet ptr is NULL");
     when_null_trace(poption_ptr, exit, ERROR, "poption_ptr is NULL");
@@ -731,7 +732,7 @@ int write_optiondword(dhcp_packet_p packet,
     *poption_ptr += sizeof(uint32_t);
 
     packet->packet_size += packet_size_incr;
-    ret = 1;
+    ret = 0;
 
 exit:
     return ret;
@@ -740,10 +741,10 @@ exit:
 int write_optionraw(dhcp_packet_p packet,
                     unsigned char** poption_ptr,
                     unsigned char option_type,
-                    unsigned char* buf,
+                    const unsigned char* buf,
                     unsigned long buf_len) {
     unsigned short packet_size_incr = 0;
-    int ret = 0;
+    int ret = -1;
 
     when_null_trace(packet, exit, ERROR, "Packet ptr is NULL");
     when_null_trace(poption_ptr, exit, ERROR, "poption_ptr is NULL");
@@ -759,7 +760,7 @@ int write_optionraw(dhcp_packet_p packet,
     }
 
     packet->packet_size += packet_size_incr;
-    ret = 1;
+    ret = 0;
 
 exit:
     return ret;

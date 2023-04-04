@@ -79,9 +79,11 @@
 
 #include "debug/sahtrace.h"
 #include "debug/sahtrace_macros.h"
-#include "dhcp_util.h"
 
-uint32_t ip2classfullmask(uint32_t ip) {
+#include "dhcp_util.h"
+#include "mod_dhcpv4c.h"
+
+uint32_t ip_to_classfull_mask(uint32_t ip) {
     uint32_t mask = 0;
 
     if(IN_CLASSA(ntohl(ip))) {
@@ -95,7 +97,7 @@ uint32_t ip2classfullmask(uint32_t ip) {
     return mask;
 }
 
-int dhcp_util_create_raw_socket(const char* ifname, int port) {
+int dhcp_util_create_raw_socket(const char* ifname, unsigned int port) {
     int sock = -1;
     int ret = -1;
     int flag = 1;
@@ -158,4 +160,127 @@ exit:
         close(sock);
     }
     return ret;
+}
+
+char* bin_to_hex(unsigned char* bin, int len) {
+    int i = 0;
+    char* hex = NULL;
+
+    when_null_trace(bin, exit, ERROR, "Bin is NULL");
+
+    hex = (char*) calloc(1, (len * 2) + 1);
+    when_null_trace(hex, exit, ERROR, "Failed to allocate hex buffer");
+
+    for(i = 0; i < len; i++) {
+        snprintf(&hex[i * 2], 3, "%02X", bin[i]);
+    }
+
+exit:
+    return hex;
+}
+
+unsigned char* hex_to_bin(const char* hex, unsigned int* len) {
+    unsigned int i = 0;
+    size_t hex_len = 0;
+    unsigned char* bin = NULL;
+
+    when_null_trace(hex, exit, ERROR, "Hex is NULL");
+    when_null_trace(len, exit, ERROR, "Len is NULL");
+    hex_len = strlen(hex);
+    when_true_trace((hex_len % 2) != 0, exit, ERROR, "String length is not a multiple of 2");
+
+    bin = (unsigned char*) calloc(1, hex_len / 2);
+    when_null_trace(bin, exit, ERROR, "Failed to allocate bin buffer");
+
+    for(i = 0; i < hex_len; i += 2) {
+        if(sscanf(hex + i, "%2hhx", &(bin[i / 2])) != 1) {
+            free(bin);
+            bin = NULL;
+            goto exit;
+        }
+    }
+    *len = hex_len / 2;
+
+exit:
+    return bin;
+}
+
+void get_timestamp(struct timeval* now) {
+    struct timespec tv;
+    if(now != NULL) {
+        clock_gettime(CLOCK_MONOTONIC, &tv);
+        now->tv_sec = tv.tv_sec;
+        now->tv_usec = tv.tv_nsec / 1000;
+    }
+}
+
+void set_timer(amxp_timer_t* timer, struct timeval* tv) {
+    unsigned long ms = 0;
+
+    when_null_trace(timer, exit, ERROR, "Timer is NULL");
+    when_null_trace(tv, exit, ERROR, "Timeval pointer is NULL");
+
+    ms = tv->tv_sec * 1000 + tv->tv_usec / 1000;
+    SAH_TRACEZ_NOTICE(ME, "Start timer, expires in [%lus, %luus]", tv->tv_sec, tv->tv_usec);
+    amxp_timer_start(timer, ms);
+
+exit:
+    return;
+}
+
+// Randomize time with +- 1 second, store the result in res
+void randomize_time(struct timeval* time, struct timeval* res) {
+    struct timeval tv;
+    struct timeval tv1;
+    uint32_t rnd = ((uint32_t) rand()) % 2048;
+
+    when_null_trace(time, exit, ERROR, "Time is NULL");
+    when_null_trace(res, exit, ERROR, "Res is NULL");
+
+    tv.tv_sec = rnd / 1000;
+    tv.tv_usec = rnd % 1000;
+
+    if(time->tv_sec == INFINITE_DELAY) {
+        res->tv_sec = INFINITE_DELAY;
+        res->tv_usec = 0;
+        goto exit;
+    }
+
+    if(time->tv_sec <= 1) {
+        res->tv_sec = tv.tv_sec;
+        res->tv_usec = tv.tv_usec;
+    }
+
+    tv1.tv_sec = time->tv_sec - 1;
+    tv1.tv_usec = time->tv_usec;
+    timeradd(&tv1, &tv, res);
+
+exit:
+    return;
+}
+
+void init_rand(void) {
+    int fd = 0;
+    int len = 0;
+    unsigned int seed = 0;
+
+    fd = open("/dev/urandom", O_RDONLY);
+    if(fd >= 0) {
+        SAH_TRACEZ_NOTICE(ME, "Using /dev/urandom for random seed");
+        len = read(fd, (char*) &seed, sizeof(seed));
+        close(fd);
+    } else {
+        len = 0;
+    }
+
+    if(len != sizeof(seed)) {
+        // This is a backup when opening /dev/urandom fails
+        struct timeval tv;
+        gettimeofday(&tv, NULL);
+        seed = tv.tv_usec;
+        SAH_TRACEZ_NOTICE(ME, "Using usecs for random seed");
+    }
+
+    srand(seed);
+    return;
 }

@@ -26,6 +26,7 @@ CFLAGS += -Werror -Wall -Wextra \
           -Wmissing-declarations -Wno-attributes \
           -Wno-format-nonliteral \
           -D_GNU_SOURCE \
+          -DSAHTRACES_ENABLED -DSAHTRACES_LEVEL=500 \
           -fPIC -g3 $(addprefix -I ,$(INCDIRS))
 
 ifeq ($(CC_NAME),g++)
@@ -35,7 +36,7 @@ else
 endif
 
 LDFLAGS += $(STAGING_LIBDIR) -shared -fPIC \
-           -lamxc -lamxp -lamxd
+           -lamxc -lamxp -lamxd -lamxm -lsahtrace -ldhcpoptions
 
 # targets
 all: $(TARGET_SO)

@@ -62,34 +62,35 @@
 #if !defined(__DHCP_PACKET_H__)
 #define __DHCP_PACKET_H__
 
-#include "dhcp_options.h"
-
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <stdint.h>
 
+#include "dhcp_options.h"
+#include "dhcp_lease.h"
+
 // DHCP client/server ports
-#define DHSERVER_PORT           67
-#define DHCLIENT_PORT           68
+#define DHSERVER_PORT        67
+#define DHCLIENT_PORT        68
 
-#define DHRELAY_PORT            49152
-#define DHCP_INTF_ANY           0xFFFF
+#define DHRELAY_PORT         49152
+#define DHCP_INTF_ANY        0xFFFF
 
-#define DHCP_OPTION_SIZE        1512
-#define DHCP_PACKET_SIZE        sizeof(dhcp_raw_packet_t)
-#define DHCP_MIN_SIZE           (DHCP_PACKET_SIZE - DHCP_OPTION_SIZE)
+#define DHCP_OPTION_SIZE     1512
+#define DHCP_PACKET_SIZE     sizeof(dhcp_raw_packet_t)
+#define DHCP_MIN_SIZE        (DHCP_PACKET_SIZE - DHCP_OPTION_SIZE)
 
-#define BOOTP_MIN_LEN           300 // minimum length of a BOOTP packet in bytes
+#define BOOTP_MIN_LEN        300 // minimum length of a BOOTP packet in bytes
 
-#define CHADDR_LEN              16
-#define SNAME_LEN               64
-#define FILE_LEN                128
+#define CHADDR_LEN           16
+#define SNAME_LEN            64
+#define FILE_LEN             128
 
-#define BOOTP_BROADCAST_FLAG    0x8000
+#define BOOTP_BROADCAST_FLAG 0x8000
 
-#define IPHDR_LEN       20
-#define UDPHDR_LEN      8
+#define IPHDR_LEN            20
+#define UDPHDR_LEN           8
 
 // overlay that extends standard struct sockaddr with extra info
 struct sockaddr_in_ext {
@@ -157,13 +158,16 @@ typedef struct dhcp_packet {
     long ifindex;
 } dhcp_packet_t;
 
-// initializes the packet: all fields are set to 0 except the 'raw' field
-void init_dhcp_packet(dhcp_packet_t* packet);
+// initializes the packet
+void dhcp_packet_init(dhcp_packet_t* packet);
 
-/* recv a packet from raw socket.*/
+// recv a packet from raw socket
 int sys_recv_dhcp_packet_raw(int s, dhcp_packet_t* packet, unsigned char bootp_opcode);
 
 // send packet on the socket
 int sys_send_dhcp_packet(int s, dhcp_packet_t* packet, uint32_t local_ip);
+
+int dhcp_packet_check_lease(dhcp_packet_t* packet);
+void dhcp_packet_send(dhcp_lease_t* lease, dhcp_msg_type_t msgtype);
 
 #endif // __DHCP_PACKET_H__

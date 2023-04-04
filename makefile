@@ -26,10 +26,10 @@ clean:
 	$(MAKE) -C src clean
 
 install: all
-	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/object/mod-dhcpv4c.so $(DEST)/usr/lib/amx/modules/mod-dhcpv4c.so
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/object/mod-dhcpv4c.so $(DEST)/usr/lib/amx/tr181-dhcpv4client/modules/mod-dhcpv4c.so
 
 package: all
-	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/object/mod-dhcpv4c.so $(PKGDIR)/usr/lib/amx/modules/mod-dhcpv4c.so
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/object/mod-dhcpv4c.so $(PKGDIR)/usr/lib/amx/tr181-dhcpv4client/modules/mod-dhcpv4c.so
 	cd $(PKGDIR) && $(TAR) -czvf ../$(COMPONENT)-$(VERSION).tar.gz .
 	cp $(PKGDIR)../$(COMPONENT)-$(VERSION).tar.gz .
 	make -C packages
