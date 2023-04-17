@@ -535,51 +535,65 @@ static void dhcp_state_goto_bound(dhcp_lease_t* lease, dhcp_packet_t* packet) {
 }
 
 // Go to the RENEWAL state: Send REQUESTS to the DHCP server until it answers.
-static void dhcp_state_goto_renewing(UNUSED dhcp_lease_t* lease) {
-#if 0
-    SAH_TRACEZ_NOTICE(ME, "Client[%s] renews lease %u.%u.%u.%u.", lease->id, DHCP_IP_QUAD(lease->ip_addr));
-    dhcp_state_update(lease, dhcp_client_state_renewing);
+static void dhcp_state_goto_renewing(dhcp_lease_t* lease) {
     struct timeval nt;
     struct timeval now;
     get_timestamp(&now);
+
+    SAH_TRACEZ_NOTICE(ME, "Client[%s] renews lease %u.%u.%u.%u.",
+                      lease->id, DHCP_IP_QUAD(lease->ip_addr));
+    dhcp_state_update(lease, dhcp_client_state_renewing);
 
     if(lease->retransmission_renew_timeout > 0) {
         nt.tv_sec = now.tv_sec + lease->retransmission_renew_timeout;
         nt.tv_usec = now.tv_usec;
 
-        SAH_TRACEZ_NOTICE(ME, "Now[%lu]sec rebind[%lu]sec", now.tv_sec, lease->rebind_time.tv_sec);
+        SAH_TRACEZ_NOTICE(ME, "Now[%lu]sec rebind[%lu]sec",
+                          now.tv_sec, lease->rebind_time.tv_sec);
+
         if(timercmp(&nt, &lease->rebind_time, CMP_OPERATOR_LT)) {
             if((lease->renew_counter != -1) && (lease->nr_tries >= lease->renew_counter)) {
-                SAH_TRACEZ_NOTICE(ME, "Retransmit REQUEST done[%d of %d]", lease->nr_tries, lease->renew_counter);
+                SAH_TRACEZ_NOTICE(ME, "Retransmit REQUEST done[%d of %d]",
+                                  lease->nr_tries, lease->renew_counter);
                 dhcp_packet_send(lease, DHCPRELEASE);
                 dhcp_state_cleanup_data(lease, true);
                 lease->client_err = DHCLIENT_ERR_RENEWING_TIMEOUT;
+
                 SAH_TRACEZ_NOTICE(ME, "Goto init state");
                 dhcp_state_goto_init(lease);
             } else {
                 dhcp_packet_send(lease, DHCPREQUEST);
                 lease->nr_tries++;
 
-                SAH_TRACEZ_NOTICE(ME, "Next RENEW timeout in[%d]sec, nr[%d], max[%d]", lease->retransmission_renew_timeout, lease->nr_tries, lease->renew_counter);
-                dhcp_state_set_timer(lease->retransmission_renew_timeout, &lease->renew_time, lease->renew_timer);
+                SAH_TRACEZ_NOTICE(ME, "Next RENEW timeout in[%d]sec, nr[%d], max[%d]",
+                                  lease->retransmission_renew_timeout, lease->nr_tries,
+                                  lease->renew_counter);
+                dhcp_state_set_timer(lease->retransmission_renew_timeout,
+                                     &lease->renew_time,
+                                     lease->renew_timer);
             }
         } else {
-            SAH_TRACEZ_NOTICE(ME, "Await Rebind Timeout [%lu]sec", lease->rebind_time.tv_sec - now.tv_sec);
+            SAH_TRACEZ_NOTICE(ME, "Await Rebind Timeout [%lu]sec",
+                              lease->rebind_time.tv_sec - now.tv_sec);
         }
     } else {
         // LOGARITMIC TIMEOUT, RFC behavior
-        SAH_TRACEZ_NOTICE(ME, "Set Rebind Timeout [%lu]sec", lease->rebind_time.tv_sec - now.tv_sec);
+        SAH_TRACEZ_NOTICE(ME, "Set Rebind Timeout [%lu]sec",
+                          lease->rebind_time.tv_sec - now.tv_sec);
         if(timercmp(&now, &lease->rebind_time, CMP_OPERATOR_LT)) {
             SAH_TRACEZ_NOTICE(ME, "Retransmit REQUEST(Renew)");
             dhcp_packet_send(lease, DHCPREQUEST);
             lease->nr_tries++;
             timersub(&lease->rebind_time, &now, &nt);
+
             if(nt.tv_sec / 2 > MIN_RENEW_TIMEOUT) {
-                SAH_TRACEZ_NOTICE(ME, "Set next RENEW Timeout in[%lu]sec, nr[%d], max[%d]", nt.tv_sec / 2, lease->nr_tries, lease->renew_counter);
+                SAH_TRACEZ_NOTICE(ME, "Set next RENEW Timeout in[%lu]sec, nr[%d], max[%d]",
+                                  nt.tv_sec / 2, lease->nr_tries, lease->renew_counter);
                 dhcp_state_set_timer((nt.tv_sec / 2), &lease->renew_time, lease->renew_timer);
             } else if(nt.tv_sec > MIN_RENEW_TIMEOUT) {
                 nt.tv_sec = MIN_RENEW_TIMEOUT;
-                SAH_TRACEZ_NOTICE(ME, "Set next RENEW Timeout in 60 sec, nr[%d], max[%d]", lease->nr_tries, lease->renew_counter);
+                SAH_TRACEZ_NOTICE(ME, "Set next RENEW Timeout in %d sec, nr[%d], max[%d]",
+                                  MIN_RENEW_TIMEOUT, lease->nr_tries, lease->renew_counter);
                 dhcp_state_set_timer((nt.tv_sec), &lease->renew_time, lease->renew_timer);
             } else {
                 SAH_TRACEZ_NOTICE(ME, "Await Rebind Timeout [%lu]sec", nt.tv_sec);
@@ -588,36 +602,42 @@ static void dhcp_state_goto_renewing(UNUSED dhcp_lease_t* lease) {
             SAH_TRACEZ_WARNING(ME, "Rebind time already expired");
         }
     }
-#endif
 }
 
 // Go to the REBINDING state: broadcast REQUESTS until a server answers.
-static void dhcp_state_goto_rebinding(UNUSED dhcp_lease_t* lease) {
-#if 0
-    SAH_TRACE_NOTICE("Client[%s] rebinds lease %u.%u.%u.%u.", lease->id, DHCP_IP_QUAD(lease->ip_addr));
-    dhcp_state_update(lease, dhcp_client_state_rebinding);
+static void dhcp_state_goto_rebinding(dhcp_lease_t* lease) {
     struct timeval now;
     struct timeval nt;
-    get_timestamp(&now);
 
+    SAH_TRACEZ_NOTICE(ME, "Client[%s] rebinds lease %u.%u.%u.%u.",
+                      lease->id, DHCP_IP_QUAD(lease->ip_addr));
+
+    get_timestamp(&now);
+    dhcp_state_update(lease, dhcp_client_state_rebinding);
     dhcp_packet_send(lease, DHCPREQUEST);
 
     if(lease->retransmission_renew_timeout > 0) {
         nt.tv_sec = now.tv_sec + lease->retransmission_renew_timeout;
         nt.tv_usec = now.tv_usec;
 
-        SAH_TRACEZ_NOTICE(ME, "DEBUG next timeout[%lu]sec, lease expires[%lu]sec", nt.tv_sec, lease->rebind_time.tv_sec);
+        SAH_TRACEZ_NOTICE(ME, "DEBUG next timeout[%lu]sec, lease expires[%lu]sec",
+                          nt.tv_sec, lease->rebind_time.tv_sec);
         if(timercmp(&nt, &lease->expires, CMP_OPERATOR_LT)) {
-            SAH_TRACEZ_WARNING(ME, "Set next REBIND Timeout [%d]sec", lease->retransmission_renew_timeout);
-            dhcp_state_set_timer(lease->retransmission_renew_timeout, &lease->rebind_time, lease->rebind_timer);
+            SAH_TRACEZ_WARNING(ME, "Set next REBIND Timeout [%d]sec",
+                               lease->retransmission_renew_timeout);
+            dhcp_state_set_timer(lease->retransmission_renew_timeout,
+                                 &lease->rebind_time,
+                                 lease->rebind_timer);
         } else {
             timersub(&lease->expires, &now, &nt);
             SAH_TRACEZ_NOTICE(ME, "Await Lease expiry [%lu]sec", nt.tv_sec);
-//            dhcp_state_set_timeout(lease, &lease->expires, 0);
+            dhcp_state_set_timeout(lease, &lease->expires, 0);
         }
     } else {
         if(timercmp(&now, &lease->expires, CMP_OPERATOR_LT)) {
-            SAH_TRACEZ_WARNING(ME, "Set next REBIND timeout [%lu]sec", lease->expires.tv_sec - now.tv_sec);
+            SAH_TRACEZ_WARNING(ME, "Set next REBIND timeout [%lu]sec",
+                               lease->expires.tv_sec - now.tv_sec);
+
             timersub(&lease->expires, &now, &nt);
             if(nt.tv_sec / 2 > MIN_REBIND_TIMEOUT) {
                 dhcp_state_set_timer((nt.tv_sec / 2), &lease->rebind_time, lease->rebind_timer);
@@ -625,14 +645,14 @@ static void dhcp_state_goto_rebinding(UNUSED dhcp_lease_t* lease) {
                 nt.tv_sec = MIN_REBIND_TIMEOUT;
                 dhcp_state_set_timer((nt.tv_sec), &lease->rebind_time, lease->rebind_timer);
             } else {
-                SAH_TRACEZ_NOTICE(ME, "Await Lease expiry [%lu]sec", lease->expires.tv_sec - nt.tv_sec);
-//                dhcp_state_set_timeout(lease, &lease->expires, 0);
+                SAH_TRACEZ_NOTICE(ME, "Await Lease expiry [%lu]sec",
+                                  lease->expires.tv_sec - nt.tv_sec);
+                dhcp_state_set_timeout(lease, &lease->expires, 0);
             }
         } else {
             SAH_TRACEZ_WARNING(ME, "Lease already expired");
         }
     }
-#endif
 }
 
 // Go to the INFORMING state
