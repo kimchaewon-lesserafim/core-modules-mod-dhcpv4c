@@ -1,3 +1,9 @@
+mod-dhcpv4c (0.4.0) unstable; urgency=medium
+
+  * Enable renew and rebind timers
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 18 Apr 2023 13:20:31 +0000
+
 mod-dhcpv4c (0.3.0) unstable; urgency=medium
 
   * Implement basic DHCP DORA cycle

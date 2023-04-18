@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.4.0 - 2023-04-18(13:20:30 +0000)
+
+### New
+
+- Enable renew and rebind timers
+
 ## Release v0.3.0 - 2023-04-04(11:00:27 +0000)
 
 ### New
