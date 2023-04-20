@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.4.1 - 2023-04-20(08:57:03 +0000)
+
+### Fixes
+
+- Compare ifindex before reusing existing lease
+
 ## Release v0.4.0 - 2023-04-18(13:20:30 +0000)
 
 ### New

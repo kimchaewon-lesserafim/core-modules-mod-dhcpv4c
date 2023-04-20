@@ -1,3 +1,9 @@
+mod-dhcpv4c (0.4.1) unstable; urgency=medium
+
+  * Compare ifindex before reusing existing lease
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 20 Apr 2023 08:57:04 +0000
+
 mod-dhcpv4c (0.4.0) unstable; urgency=medium
 
   * Enable renew and rebind timers
