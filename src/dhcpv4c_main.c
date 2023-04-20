@@ -87,8 +87,11 @@ static int dhcpv4c_set_state_start(UNUSED const char* function_name,
     dhcp_interface_t* intf = NULL;
     const char* intf_name = GET_CHAR(args, "IfName");
     int rv = -1;
+    int ifindex = 0;
 
     when_str_empty_trace(intf_name, exit, ERROR, "Given interface name is empty");
+    ifindex = if_nametoindex(intf_name);
+    when_true_trace(ifindex == 0, exit, ERROR, "Interface not found: %s", intf_name);
 
     // Find iface by Ifname
     intf = dhcp_interface_find(intf_name);
@@ -96,10 +99,13 @@ static int dhcpv4c_set_state_start(UNUSED const char* function_name,
         dhcp_interface_new(&intf, intf_name);
     }
     when_null_trace(intf, exit, ERROR, "Could not get/create dhcp interface for intf %s", intf_name);
-    // If present, find lease
-    // If not, create new iface/lease
+    // If present, find lease and check ifindex
+    if((intf->lease != NULL) && (intf->lease->ifindex != ifindex)) {
+        dhcp_lease_delete(&intf->lease);
+    }
+    // If not, create new lease
     if(intf->lease == NULL) {
-        dhcp_lease_new(&intf->lease, "default", intf);
+        dhcp_lease_new(&intf->lease, intf_name, intf);
     }
     when_null_trace(intf->lease, exit, ERROR, "Could not get/create dhcp lease for intf %s", intf_name);
 
