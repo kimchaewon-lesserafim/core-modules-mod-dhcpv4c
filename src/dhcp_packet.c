@@ -214,6 +214,12 @@ static int dhcp_packet_tx_options(dhcp_lease_t* lease,
 
         if(!GET_BOOL(var, "Enable")) {
             SAH_TRACEZ_INFO(ME, "Tx option %u disabled, skip", tag);
+            continue;
+        }
+
+        if(str_empty(GET_CHAR(var, "Value"))) {
+            SAH_TRACEZ_INFO(ME, "Tx option %u has no value set, skip", tag);
+            continue;
         }
 
         switch(msgtype) {
