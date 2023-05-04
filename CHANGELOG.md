@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.4.3 - 2023-05-04(14:05:27 +0000)
+
+### Fixes
+
+- Reuse requested IP tx option if it was not cleaned explicitly
+
 ## Release v0.4.2 - 2023-05-04(10:01:11 +0000)
 
 ### Fixes
