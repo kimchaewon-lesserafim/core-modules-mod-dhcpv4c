@@ -80,6 +80,7 @@
 #include "dhcp_lease.h"
 #include "dhcp_state.h"
 #include "dhcp_util.h"
+#include "dhcp_txoption.h"
 
 static int dhcpv4c_set_state_start(UNUSED const char* function_name,
                                    amxc_var_t* args,
@@ -89,6 +90,7 @@ static int dhcpv4c_set_state_start(UNUSED const char* function_name,
     const char* intf_path = GET_CHAR(args, "Interface");
     int rv = -1;
     int ifindex = 0;
+    amxc_var_t* req_ip = NULL;
 
     when_str_empty_trace(intf_name, exit, ERROR, "Given interface name is empty");
     when_str_empty_trace(intf_path, exit, ERROR, "Given interface path is empty");
@@ -104,6 +106,7 @@ static int dhcpv4c_set_state_start(UNUSED const char* function_name,
         dhcp_interface_new(&intf, intf_name, intf_path);
     }
     when_null_trace(intf, exit, ERROR, "Could not get/create dhcp interface for intf %s", intf_path);
+
     // If present, find lease and check ifindex
     if((intf->lease != NULL) && (intf->lease->ifindex != ifindex)) {
         dhcp_lease_delete(&intf->lease);
@@ -116,8 +119,23 @@ static int dhcpv4c_set_state_start(UNUSED const char* function_name,
 
     // set ReqOptions
     amxc_var_copy(&intf->lease->req_options, GET_ARG(args, "ReqOption"));
+
     // set SentOptions
+    // First check if requested IP is present in current options
+    req_ip = option_list_find_tag(&intf->lease->sent_options, TAG_REQ_IP);
+    if(req_ip != NULL) {
+        // If yes, check if it is present in the given options
+        if(option_list_find_tag(GET_ARG(args, "SentOption"), TAG_REQ_IP) == NULL) {
+            // If not, use the new options but keep the requested IP
+            amxc_var_take_it(req_ip);
+        } else {
+            req_ip = NULL;
+        }
+    }
     amxc_var_copy(&intf->lease->sent_options, GET_ARG(args, "SentOption"));
+    if(req_ip != NULL) {
+        amxc_var_set_index(&intf->lease->sent_options, -1, req_ip, AMXC_VAR_FLAG_DEFAULT);
+    }
 
     // apply config and start the actual dhcp process
     dhcp_lease_enable(intf->lease);

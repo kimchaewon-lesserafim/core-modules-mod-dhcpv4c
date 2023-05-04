@@ -957,7 +957,11 @@ static void dhcp_state_cleanup_data(dhcp_lease_t* lease, bool del_rqs_ip_option)
 
     // Reset requested IP address
     if(del_rqs_ip_option) {
-        dhcp_lease_config_req_ip_option(lease);
+        amxc_var_t* req_ip = option_list_find_tag(&lease->sent_options, TAG_REQ_IP);
+        if(req_ip != NULL) {
+            amxc_var_take_it(req_ip);
+            amxc_var_delete(&req_ip);
+        }
     }
 
     // stop timers
