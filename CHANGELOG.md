@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.4.2 - 2023-05-04(10:01:11 +0000)
+
+### Fixes
+
+- Do not set empty tx options
+- Store interface path and use it as identifier
+
 ## Release v0.4.1 - 2023-04-20(08:57:03 +0000)
 
 ### Fixes

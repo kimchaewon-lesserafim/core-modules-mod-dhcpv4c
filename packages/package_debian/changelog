@@ -1,3 +1,10 @@
+mod-dhcpv4c (0.4.2) unstable; urgency=medium
+
+  * Do not set empty tx options
+  * Store interface path and use it as identifier
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 04 May 2023 10:01:11 +0000
+
 mod-dhcpv4c (0.4.1) unstable; urgency=medium
 
   * Compare ifindex before reusing existing lease
