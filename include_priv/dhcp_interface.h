@@ -72,15 +72,17 @@ typedef struct dhcp_interface {
     amxc_llist_it_t it;  // Linked list iterator
     dhcp_lease_p lease;  // DHCP lease information
     char name[IFNAMSIZ]; // Interface name
+    char* intf_path;     // Interface path (TR181 path)
     int dhcp_sock;       // Socket
     int dhcp_raw_sock;   // Raw socket, used to retrieve the dhcp server mac address
     unsigned short tos;  // Type Of Service
 } dhcp_interface_t;
 
 int dhcp_interface_cleanup(void);
-int dhcp_interface_new(dhcp_interface_t** intf, const char* name);
+int dhcp_interface_new(dhcp_interface_t** intf, const char* name, const char* path);
 void dhcp_interface_delete(dhcp_interface_t** intf);
 dhcp_interface_t* dhcp_interface_find(const char* name);
+dhcp_interface_t* dhcp_interface_find_by_path(const char* path);
 dhcp_interface_t* dhcp_interface_find_by_id(unsigned long id);
 int dhcp_interface_dhcp_raw_socket(dhcp_interface_t* intf);
 void dhcp_interface_dhcp_raw_socket_stop(dhcp_interface_t* intf);

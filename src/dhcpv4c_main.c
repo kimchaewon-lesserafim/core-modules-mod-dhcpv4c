@@ -86,19 +86,24 @@ static int dhcpv4c_set_state_start(UNUSED const char* function_name,
                                    UNUSED amxc_var_t* ret) {
     dhcp_interface_t* intf = NULL;
     const char* intf_name = GET_CHAR(args, "IfName");
+    const char* intf_path = GET_CHAR(args, "Interface");
     int rv = -1;
     int ifindex = 0;
 
     when_str_empty_trace(intf_name, exit, ERROR, "Given interface name is empty");
+    when_str_empty_trace(intf_path, exit, ERROR, "Given interface path is empty");
     ifindex = if_nametoindex(intf_name);
     when_true_trace(ifindex == 0, exit, ERROR, "Interface not found: %s", intf_name);
 
-    // Find iface by Ifname
-    intf = dhcp_interface_find(intf_name);
-    if(intf == NULL) {
-        dhcp_interface_new(&intf, intf_name);
+    // Find interface by path
+    intf = dhcp_interface_find_by_path(intf_path);
+    if((intf != NULL) && (strcmp(intf->name, intf_name) != 0)) {
+        dhcp_interface_delete(&intf);
     }
-    when_null_trace(intf, exit, ERROR, "Could not get/create dhcp interface for intf %s", intf_name);
+    if(intf == NULL) {
+        dhcp_interface_new(&intf, intf_name, intf_path);
+    }
+    when_null_trace(intf, exit, ERROR, "Could not get/create dhcp interface for intf %s", intf_path);
     // If present, find lease and check ifindex
     if((intf->lease != NULL) && (intf->lease->ifindex != ifindex)) {
         dhcp_lease_delete(&intf->lease);
@@ -128,14 +133,15 @@ static int dhcpv4c_set_state_stop(UNUSED const char* function_name,
                                   amxc_var_t* args,
                                   UNUSED amxc_var_t* ret) {
     dhcp_interface_t* intf = NULL;
-    const char* intf_name = GET_CHAR(args, "IfName");
+    const char* intf_path = GET_CHAR(args, "Interface");
     int rv = -1;
 
-    when_str_empty_trace(intf_name, exit, ERROR, "Given interface name is empty");
+    when_str_empty_trace(intf_path, exit, ERROR, "Given interface path is empty");
 
-    intf = dhcp_interface_find(intf_name);
-    when_null_trace(intf, exit, ERROR, "Could not get dhcp interface for intf %s", intf_name);
-    when_null_trace(intf->lease, exit, ERROR, "Could not get dhcp lease for intf %s", intf_name);
+    // Find interface by path, IfName can be empty at this point
+    intf = dhcp_interface_find_by_path(intf_path);
+    when_null_trace(intf, exit, ERROR, "Could not get dhcp interface for intf %s", intf_path);
+    when_null_trace(intf->lease, exit, ERROR, "Could not get dhcp lease for intf %s", intf_path);
 
     dhcp_state_release(intf->lease);
     dhcp_lease_disable(intf->lease);

@@ -91,16 +91,18 @@ int dhcp_interface_cleanup(void) {
     return 0;
 }
 
-int dhcp_interface_new(dhcp_interface_t** intf, const char* name) {
+int dhcp_interface_new(dhcp_interface_t** intf, const char* name, const char* path) {
     int ret = -1;
 
     when_null_trace(intf, exit, ERROR, "Intf pointer is NULL");
     when_str_empty_trace(name, exit, ERROR, "Empty name is given");
+    when_str_empty_trace(path, exit, ERROR, "Empty path is given");
 
     *intf = (dhcp_interface_t*) calloc(1, sizeof(dhcp_interface_t));
     when_null_trace(*intf, exit, ERROR, "Failed to allocate dhcp interface");
 
     strncpy((*intf)->name, name, sizeof((*intf)->name) - 1);
+    (*intf)->intf_path = strdup(path);
     amxc_llist_it_init(&(*intf)->it);
     amxc_llist_append(&interfaces, &(*intf)->it);
     (*intf)->dhcp_sock = -1;
@@ -118,6 +120,7 @@ void dhcp_interface_delete(dhcp_interface_t** intf) {
 
     amxc_llist_it_take(&(*intf)->it);
     dhcp_lease_delete(&(*intf)->lease);
+    free((*intf)->intf_path);
     free(*intf);
     *intf = NULL;
 
@@ -133,6 +136,21 @@ dhcp_interface_t* dhcp_interface_find(const char* name) {
     amxc_llist_iterate(it, &interfaces) {
         intf = amxc_llist_it_get_data(it, dhcp_interface_t, it);
         when_true(strcmp(name, intf->name) == 0, exit);
+    }
+    intf = NULL;
+
+exit:
+    return intf;
+}
+
+dhcp_interface_t* dhcp_interface_find_by_path(const char* path) {
+    dhcp_interface_t* intf = NULL;
+
+    when_str_empty_trace(path, exit, ERROR, "Given path is empty");
+
+    amxc_llist_iterate(it, &interfaces) {
+        intf = amxc_llist_it_get_data(it, dhcp_interface_t, it);
+        when_true(strcmp(path, intf->intf_path) == 0, exit);
     }
     intf = NULL;
 
