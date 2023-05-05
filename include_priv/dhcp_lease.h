@@ -143,10 +143,11 @@ typedef struct dhcp_lease {
     int renew_counter;             // force renew max retransmission
     int tos;
     int priority;
-    long retransmission_strategy[DHCLIENT_RETRANSMISSION_STRATEGY_LEN];
+    amxc_var_t retransmission_strategy;
     uint32_t retransmission_randomize;
     int retransmission_step;
     int retransmission_renew_timeout;
+    int default_renew_timeout;
     unsigned short secs;            // saved value of secs value in last sent packet
     amxp_timer_t* retransmit_timer; // timer for retransmits
     amxp_timer_t* renew_timer;      // DHCP renew timer
@@ -169,5 +170,7 @@ int dhcp_lease_enable(dhcp_lease_t* lease);
 int dhcp_lease_disable(dhcp_lease_t* lease);
 void dhcp_lease_addr_update(dhcp_lease_t* lease, uint32_t ip_addr, uint32_t netmask);
 void dhcp_lease_config_req_ip_option(dhcp_lease_t* lease);
+void dhcp_lease_set_retransmission_params(dhcp_lease_t* lease, amxc_var_t* params);
+void dhcp_lease_init_renew_counter(dhcp_lease_t* lease);
 
 #endif // __DHCP_LEASE_H__

@@ -83,7 +83,6 @@
 
 // minimal time to wait for a reply in seconds
 #define REPLY_TIMEOUT 10
-#define RENEW_NROFRETRIES 3
 #define MIN_RENEW_TIMEOUT 60
 #define MIN_REBIND_TIMEOUT 60
 
@@ -102,7 +101,6 @@
 #define CMP_OPERATOR_LT <
 // *INDENT-ON*
 
-static int default_renew_timeout = -1; // Used to set the renew timeout back to its defaults
 static bool release_on_reboot = false; // Used to store the release on reboot parameter's value
 static bool boot_release = false;      // Used to know if the release on reboot is made at reboot
 
@@ -128,22 +126,6 @@ static void dhcp_state_set_timer(uint32_t time, struct timeval* res, amxp_timer_
 static bool time_is_zero(struct timeval* tv) {
     assert(tv);
     return ((tv->tv_sec == 0) && (tv->tv_usec == 0));
-}
-
-static void dhcp_lease_init_renew_counter(dhcp_lease_t* lease) {
-    when_null_trace(lease, exit, ERROR, "Lease is NULL");
-
-    lease->nr_tries = 0;
-    lease->retransmission_renew_timeout = default_renew_timeout;
-    if(lease->retransmission_renew_timeout > 0) {
-        lease->renew_counter = RENEW_NROFRETRIES;
-        SAH_TRACEZ_NOTICE(ME, "Set renew counter[%d]", lease->renew_counter);
-    } else {
-        lease->renew_counter = -1;
-    }
-
-exit:
-    return;
 }
 
 static void dhcp_lease_req_options_from_packet(dhcp_lease_t* lease, dhcp_packet_t* packet) {
@@ -305,7 +287,7 @@ static void dhcp_state_set_timeout(dhcp_lease_t* lease, struct timeval* deadline
 
         if((lease->retransmission_step >= 0) &&
            (lease->retransmission_step < DHCLIENT_RETRANSMISSION_STRATEGY_LEN)) {
-            long nexttimeout = lease->retransmission_strategy[lease->retransmission_step];
+            long nexttimeout = GETI_INT32(&lease->retransmission_strategy, lease->retransmission_step);
             if(nexttimeout == -1) {
                 SAH_TRACEZ_INFO(ME, "Keep using previous timeout[%lu:%lu]",
                                 lease->timeout.tv_sec, lease->timeout.tv_usec);

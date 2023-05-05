@@ -137,6 +137,9 @@ static int dhcpv4c_set_state_start(UNUSED const char* function_name,
         amxc_var_set_index(&intf->lease->sent_options, -1, req_ip, AMXC_VAR_FLAG_DEFAULT);
     }
 
+    // set retransmission parameters
+    dhcp_lease_set_retransmission_params(intf->lease, args);
+
     // apply config and start the actual dhcp process
     dhcp_lease_enable(intf->lease);
     dhcp_state_start(intf->lease);
@@ -203,6 +206,26 @@ static int dhcpv4c_raw_sock_handler(UNUSED const char* function_name,
     return 0;
 }
 
+static int dhcpv4c_retransmission_update(UNUSED const char* function_name,
+                                         amxc_var_t* args,
+                                         UNUSED amxc_var_t* ret) {
+    dhcp_interface_t* intf = NULL;
+    const char* intf_name = GET_CHAR(args, "IfName");
+    int rv = -1;
+
+    // Find iface by Ifname
+    intf = dhcp_interface_find(intf_name);
+    when_null_trace(intf, exit, ERROR, "No dhcp interface found");
+    when_null_trace(intf->lease, exit, ERROR, "No dhcp lease found");
+
+    dhcp_lease_set_retransmission_params(intf->lease, args);
+
+    rv = 0;
+
+exit:
+    return rv;
+}
+
 static AMXM_CONSTRUCTOR mod_dhcpv4c_start(void) {
     amxm_shared_object_t* so = amxm_so_get_current();
     amxm_module_t* mod = NULL;
@@ -219,7 +242,7 @@ static AMXM_CONSTRUCTOR mod_dhcpv4c_start(void) {
     ret |= amxm_module_add_function(mod, "dhcpv4c-release", dhcpv4c_release);
     ret |= amxm_module_add_function(mod, "user-script", dhcpv4c_user_script);
     ret |= amxm_module_add_function(mod, "raw-sock-handler", dhcpv4c_raw_sock_handler);
-
+    ret |= amxm_module_add_function(mod, "dhcpv4c-retransmission-update", dhcpv4c_retransmission_update);
     init_rand();
 
     return ret;

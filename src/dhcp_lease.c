@@ -76,6 +76,7 @@
 #include "mod_dhcpv4c.h"
 
 #define DEFAULT_BROADCAST_FLAGS 0xFFFF
+#define RENEW_NROFRETRIES 3
 
 // By default set the broadcast flag so that it does not break
 // the scenario on NAT enabled interfaces. Currently NAT is unable to handle
@@ -149,6 +150,7 @@ static int dhcp_lease_init(dhcp_lease_t* lease, const char* id, dhcp_interface_t
     amxc_var_set_type(&lease->req_options, AMXC_VAR_ID_LIST);
     amxc_var_init(&lease->sent_options);
     amxc_var_set_type(&lease->sent_options, AMXC_VAR_ID_LIST);
+    amxc_var_init(&lease->retransmission_strategy);
     lease->client_err = DHCLIENT_ERR_NONE;
     lease->tos = -1;
     lease->priority = -1;
@@ -194,6 +196,7 @@ void dhcp_lease_delete(dhcp_lease_t** lease) {
 
     amxc_var_clean(&(*lease)->req_options);
     amxc_var_clean(&(*lease)->sent_options);
+    amxc_var_clean(&(*lease)->retransmission_strategy);
     free(*lease);
     *lease = NULL;
 
@@ -330,5 +333,35 @@ void dhcp_lease_config_req_ip_option(dhcp_lease_t* lease) {
 exit:
     amxc_var_clean(&value);
     free(hex_str);
+    return;
+}
+
+void dhcp_lease_set_retransmission_params(dhcp_lease_t* lease, amxc_var_t* params) {
+    when_null_trace(lease, exit, ERROR, "Lease is NULL");
+
+    amxc_var_convert(&lease->retransmission_strategy, GET_ARG(params, "RetransmissionStrategy"), AMXC_VAR_ID_LIST);
+    lease->retransmission_step = 0;
+
+    lease->retransmission_randomize = GET_UINT32(params, "RetransmissionRandomize");
+    lease->default_renew_timeout = GET_INT32(params, "RetransmissionRenewTimeout");
+    dhcp_lease_init_renew_counter(lease);
+
+exit:
+    return;
+}
+
+void dhcp_lease_init_renew_counter(dhcp_lease_t* lease) {
+    when_null_trace(lease, exit, ERROR, "Lease is NULL");
+
+    lease->nr_tries = 0;
+    lease->retransmission_renew_timeout = lease->default_renew_timeout;
+    if(lease->retransmission_renew_timeout > 0) {
+        lease->renew_counter = RENEW_NROFRETRIES;
+        SAH_TRACEZ_NOTICE(ME, "Set renew counter[%d]", lease->renew_counter);
+    } else {
+        lease->renew_counter = -1;
+    }
+
+exit:
     return;
 }
