@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.5.0 - 2023-05-05(11:37:04 +0000)
+
+### New
+
+- Add retransmission configuration
+
 ## Release v0.4.3 - 2023-05-04(14:05:27 +0000)
 
 ### Fixes
