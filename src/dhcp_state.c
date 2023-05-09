@@ -118,7 +118,7 @@ static void dhcp_state_goto_informing(dhcp_lease_t* lease);
 static void dhcp_state_goto_inform_ok(dhcp_lease_t* lease, dhcp_packet_t* packet);
 static void dhcp_state_on_offer(dhcp_lease_t* lease, dhcp_packet_t* packet);
 static void dhcp_state_on_ack(dhcp_lease_t* lease, dhcp_packet_t* packet);
-//static void dhcp_state_on_nak(dhcp_lease_t* lease, dhcp_packet_t* packet);
+static void dhcp_state_on_nak(dhcp_lease_t* lease, dhcp_packet_t* packet);
 //static void dhcp_state_on_force_renew(dhcp_lease_t* lease, dhcp_packet_t* packet);
 static void dhcp_state_cleanup_data(dhcp_lease_t* lease, bool del_rqs_ip_option);
 static void dhcp_state_set_timer(uint32_t time, struct timeval* res, amxp_timer_t* timer);
@@ -806,20 +806,25 @@ exit:
 }
 
 // Called when a NAK has been received.
-#if 0
-static void dhcp_state_on_nak(UNUSED dhcp_lease_t* lease, UNUSED dhcp_packet_t* packet) {
-    SAH_TRACEZ_WARNING(ME, "[%s] %u.%u.%u.%u naks %u.%u.%u.%u.", lease->id, DHCP_IP_QUAD(packet->other.sin_addr.s_addr), DHCP_IP_QUAD(lease->ip_addr));
+static void dhcp_state_on_nak(dhcp_lease_t* lease, dhcp_packet_t* packet) {
+    when_null_trace(lease, exit, ERROR, "Lease is NULL");
+    when_null_trace(packet, exit, ERROR, "Packet is NULL");
+
+    SAH_TRACEZ_WARNING(ME, "[%s] %u.%u.%u.%u naks %u.%u.%u.%u.", lease->id,
+                       DHCP_IP_QUAD(packet->other.sin_addr.s_addr),
+                       DHCP_IP_QUAD(lease->ip_addr));
 
     // the transaction id of the NAK must match the one from the REQUEST
-    if(!lease->xid || (ntohl(packet->raw.xid) != lease->xid)) {
+    if((lease->xid == 0) || (ntohl(packet->raw.xid) != lease->xid)) {
         lease->client_err = DHCLIENT_ERR_XID_FAILURE;
-        SAH_TRACEZ_ERROR(ME, "[%s] Nak received from %u.%u.%u.%u with invalid id", lease->id, DHCP_IP_QUAD(packet->other.sin_addr.s_addr));
-        return;
+        SAH_TRACEZ_ERROR(ME, "[%s] Nak received from %u.%u.%u.%u with invalid id", lease->id,
+                         DHCP_IP_QUAD(packet->other.sin_addr.s_addr));
+        goto exit;
     }
 
     switch(lease->state) {
     case dhcp_client_state_rebooting:
-        pcb_timer_stop(lease->retransmit_timer);
+        amxp_timer_stop(lease->retransmit_timer);
         // the known IP address gets NAKed by a server, cleanup everything
         dhcp_state_cleanup_data(lease, true);
         lease->client_err = DHCLIENT_ERR_REMOTE_NACK;
@@ -831,17 +836,18 @@ static void dhcp_state_on_nak(UNUSED dhcp_lease_t* lease, UNUSED dhcp_packet_t* 
     case dhcp_client_state_renewing:
     case dhcp_client_state_rebinding:
         if(packet->dhcp_option[TAG_SERVER_ID].len == 4) {
-            uint32_t server_id;
+            uint32_t server_id = 0;
             READ_OPTION(packet->dhcp_option[TAG_SERVER_ID], &server_id, sizeof(server_id));
 
             // check the server
             if(lease->server_ip != server_id) {
-                SAH_TRACEZ_WARNING(ME, "Nak from different server %u.%u.%u.%u; %u.%u.%u.%u expected.", DHCP_IP_QUAD(server_id), DHCP_IP_QUAD(lease->server_ip));
+                SAH_TRACEZ_WARNING(ME, "Nak from different server %u.%u.%u.%u; %u.%u.%u.%u expected.",
+                                   DHCP_IP_QUAD(server_id), DHCP_IP_QUAD(lease->server_ip));
             }
             SAH_TRACEZ_INFO(ME, "Nak from server %u.%u.%u.%u received.", DHCP_IP_QUAD(server_id));
 
             // cleanup everything
-            pcb_timer_stop(lease->retransmit_timer);
+            amxp_timer_stop(lease->retransmit_timer);
             dhcp_state_cleanup_data(lease, true);
             // remember time when address acquisition starts in renewing or rebinding state
             if(lease->state != dhcp_client_state_requesting) {
@@ -852,7 +858,8 @@ static void dhcp_state_on_nak(UNUSED dhcp_lease_t* lease, UNUSED dhcp_packet_t* 
             // start acquiring a new lease
             dhcp_state_goto_init(lease);
         } else {
-            SAH_TRACEZ_ERROR(ME, "[%s] No server id option in nak from %u.%u.%u.%u", lease->id, DHCP_IP_QUAD(packet->other.sin_addr.s_addr));
+            SAH_TRACEZ_ERROR(ME, "[%s] No server id option in nak from %u.%u.%u.%u", lease->id,
+                             DHCP_IP_QUAD(packet->other.sin_addr.s_addr));
         }
         break;
 
@@ -860,8 +867,10 @@ static void dhcp_state_on_nak(UNUSED dhcp_lease_t* lease, UNUSED dhcp_packet_t* 
         SAH_TRACEZ_ERROR(ME, "[%s] Receive NAK in wrong state[%d]", lease->id, lease->state);
         break;     // ignore NAKs when received in other states
     }
+
+exit:
+    return;
 }
-#endif
 
 // Called when a FORCERENEW has been received.
 // The XID can not be used to identify the lease, use ciaddr instead.
@@ -972,7 +981,7 @@ void dhcp_state_on_dhcp(dhcp_lease_t* lease, dhcp_packet_t* packet) {
         //dhclient_stat_inc_counter(DHCLIENT_CNT_NO_RECV_ACK);
         break;
     case DHCPNAK:
-        //dhcp_state_on_nak(lease, packet);
+        dhcp_state_on_nak(lease, packet);
         //dhclient_stat_inc_counter(DHCLIENT_CNT_NO_RECV_NAK);
         break;
     case DHCPFORCERENEW:
