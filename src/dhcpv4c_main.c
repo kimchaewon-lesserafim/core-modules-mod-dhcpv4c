@@ -137,6 +137,11 @@ static int dhcpv4c_set_state_start(UNUSED const char* function_name,
         amxc_var_set_index(&intf->lease->sent_options, -1, req_ip, AMXC_VAR_FLAG_DEFAULT);
     }
 
+    // Set max msg size
+    if(option_list_find_tag(&intf->lease->sent_options, TAG_DHCP_MAX_MSG_SIZE) == NULL) {
+        dhcp_lease_set_max_msg_size(intf->lease);
+    }
+
     // set retransmission parameters
     dhcp_lease_set_retransmission_params(intf->lease, args);
 

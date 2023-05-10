@@ -63,6 +63,8 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <errno.h>
+#include <sys/ioctl.h>
 
 #include "debug/sahtrace.h"
 #include "debug/sahtrace_macros.h"
@@ -167,6 +169,33 @@ static int dhcp_lease_init(dhcp_lease_t* lease, const char* id, dhcp_interface_t
 
 exit:
     return ret;
+}
+
+static uint16_t dhcp_lease_get_mtu(dhcp_lease_t* lease) {
+    struct ifreq ifreq;
+    uint16_t mtu = 0;
+    int s = -1;
+    int ret = -1;
+
+    memset(&ifreq, 0, sizeof(struct ifreq));
+
+    when_null_trace(lease, exit, ERROR, "Lease is NULL");
+    when_str_empty_trace(lease->ifname, exit, ERROR, "Lease->ifname is empty");
+
+    s = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    when_true_trace(s < 0, exit, ERROR, "Socket failed[%s]", strerror(errno));
+
+    snprintf(ifreq.ifr_name, IFNAMSIZ, "%s", lease->ifname);
+    ret = ioctl(s, SIOCGIFMTU, &ifreq);
+    when_true_trace(ret == -1, exit, ERROR, "Failed to get mtu for interface %s", lease->ifname);
+
+    mtu = ifreq.ifr_mtu;
+
+exit:
+    if(s >= 0) {
+        close(s);
+    }
+    return mtu;
 }
 
 int dhcp_lease_new(dhcp_lease_t** lease, const char* id, dhcp_interface_t* intf) {
@@ -363,5 +392,42 @@ void dhcp_lease_init_renew_counter(dhcp_lease_t* lease) {
     }
 
 exit:
+    return;
+}
+
+void dhcp_lease_set_max_msg_size(dhcp_lease_t* lease) {
+    amxc_var_t* option = NULL;
+    amxc_var_t value;
+    char* hex_str = NULL;
+    uint16_t mtu = 0;
+    uint16_t ns = 0;
+
+    amxc_var_init(&value);
+    when_null_trace(lease, exit, ERROR, "Lease is NULL");
+
+    mtu = dhcp_lease_get_mtu(lease);
+    when_true_trace(mtu <= (IPHDR_LEN + UDPHDR_LEN), exit, WARNING,
+                    "[%s] Cannot configure max msg size, MTU is %u", lease->id, mtu);
+
+    lease->max_msg_size = mtu - (IPHDR_LEN + UDPHDR_LEN);
+    when_true_trace(lease->max_msg_size < DHCP_MIN_MAX_MSG_SIZE, exit, WARNING,
+                    "[%s] Max msg size is %u, should be at least %u",
+                    lease->id, lease->max_msg_size, DHCP_MIN_MAX_MSG_SIZE);
+    ns = htons(lease->max_msg_size); // Ensure correct endianness
+    hex_str = bin_to_hex((unsigned char*) &ns, sizeof(ns));
+    amxc_var_set(cstring_t, &value, hex_str);
+
+    option = option_list_find_tag(&lease->sent_options, TAG_DHCP_MAX_MSG_SIZE);
+    if(option == NULL) {
+        option = amxc_var_add(amxc_htable_t, &lease->sent_options, NULL);
+        amxc_var_add_key(uint32_t, option, "Tag", TAG_DHCP_MAX_MSG_SIZE);
+        amxc_var_add_key(bool, option, "Enable", true);
+    }
+
+    amxc_var_set_key(option, "Value", &value, AMXC_VAR_FLAG_COPY | AMXC_VAR_FLAG_UPDATE);
+
+exit:
+    amxc_var_clean(&value);
+    free(hex_str);
     return;
 }

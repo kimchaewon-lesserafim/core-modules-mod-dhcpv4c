@@ -172,5 +172,6 @@ void dhcp_lease_addr_update(dhcp_lease_t* lease, uint32_t ip_addr, uint32_t netm
 void dhcp_lease_config_req_ip_option(dhcp_lease_t* lease);
 void dhcp_lease_set_retransmission_params(dhcp_lease_t* lease, amxc_var_t* params);
 void dhcp_lease_init_renew_counter(dhcp_lease_t* lease);
+void dhcp_lease_set_max_msg_size(dhcp_lease_t* lease);
 
 #endif // __DHCP_LEASE_H__

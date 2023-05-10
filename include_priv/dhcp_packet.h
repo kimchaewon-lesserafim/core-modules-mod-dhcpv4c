@@ -71,26 +71,27 @@
 #include "dhcp_lease.h"
 
 // DHCP client/server ports
-#define DHSERVER_PORT        67
-#define DHCLIENT_PORT        68
+#define DHSERVER_PORT         67
+#define DHCLIENT_PORT         68
 
-#define DHRELAY_PORT         49152
-#define DHCP_INTF_ANY        0xFFFF
+#define DHRELAY_PORT          49152
+#define DHCP_INTF_ANY         0xFFFF
 
-#define DHCP_OPTION_SIZE     1512
-#define DHCP_PACKET_SIZE     sizeof(dhcp_raw_packet_t)
-#define DHCP_MIN_SIZE        (DHCP_PACKET_SIZE - DHCP_OPTION_SIZE)
+#define DHCP_OPTION_SIZE      1512
+#define DHCP_PACKET_SIZE      sizeof(dhcp_raw_packet_t)
+#define DHCP_MIN_SIZE         (DHCP_PACKET_SIZE - DHCP_OPTION_SIZE)
+#define DHCP_MIN_MAX_MSG_SIZE 576 // minimum size of the max_msg_size option (57), rfc 2132
 
-#define BOOTP_MIN_LEN        300 // minimum length of a BOOTP packet in bytes
+#define BOOTP_MIN_LEN         300 // minimum length of a BOOTP packet in bytes
 
-#define CHADDR_LEN           16
-#define SNAME_LEN            64
-#define FILE_LEN             128
+#define CHADDR_LEN            16
+#define SNAME_LEN             64
+#define FILE_LEN              128
 
-#define BOOTP_BROADCAST_FLAG 0x8000
+#define BOOTP_BROADCAST_FLAG  0x8000
 
-#define IPHDR_LEN            20
-#define UDPHDR_LEN           8
+#define IPHDR_LEN             20
+#define UDPHDR_LEN            8
 
 // overlay that extends standard struct sockaddr with extra info
 struct sockaddr_in_ext {

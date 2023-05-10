@@ -239,7 +239,7 @@ static int dhcp_packet_tx_options(dhcp_lease_t* lease,
             }
         // FALLTHROUGH
         case DHCPDECLINE:
-            if((tag == TAG_CLIENT_ID) || (tag = TAG_USER_CLASS_ID)) {
+            if((tag == TAG_CLIENT_ID) || (tag == TAG_USER_CLASS_ID)) {
                 SAH_TRACEZ_INFO(ME, "Add Tx Option[%u]", tag);
                 txoption_write_option(packet, poption, var);
             }
