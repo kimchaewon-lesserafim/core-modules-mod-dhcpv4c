@@ -137,9 +137,15 @@ static void dhcp_lease_req_options_from_packet(dhcp_lease_t* lease, dhcp_packet_
         char* hex_str = NULL;
 
         if(packet->dhcp_option[tag].value_ptr != NULL) {
+            amxc_var_t value;
+            amxc_var_init(&value);
+
             hex_str = bin_to_hex(packet->dhcp_option[tag].value_ptr, packet->dhcp_option[tag].len);
-            amxc_var_add_key(cstring_t, var, "Value", hex_str);
+            amxc_var_set(cstring_t, &value, hex_str);
+            amxc_var_set_key(var, "Value", &value, AMXC_VAR_FLAG_COPY | AMXC_VAR_FLAG_UPDATE);
+
             free(hex_str);
+            amxc_var_clean(&value);
         }
     }
 
