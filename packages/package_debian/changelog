@@ -1,3 +1,9 @@
+mod-dhcpv4c (0.6.2) unstable; urgency=medium
+
+  * Do not accept offers where xid does not match
+
+ -- SAH bot <sahbot@softathome.com>  Fri, 12 May 2023 14:08:55 +0000
+
 mod-dhcpv4c (0.6.1) unstable; urgency=medium
 
   * Update requested options instead of setting them once

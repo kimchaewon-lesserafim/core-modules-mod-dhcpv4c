@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.6.2 - 2023-05-12(14:08:55 +0000)
+
+### Fixes
+
+- Do not accept offers where xid does not match
+
 ## Release v0.6.1 - 2023-05-12(10:26:09 +0000)
 
 ### Fixes
