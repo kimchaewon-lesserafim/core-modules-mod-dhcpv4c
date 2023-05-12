@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.6.1 - 2023-05-12(10:26:09 +0000)
+
+### Fixes
+
+- Update requested options instead of setting them once
+
 ## Release v0.6.0 - 2023-05-11(12:44:38 +0000)
 
 ### New
