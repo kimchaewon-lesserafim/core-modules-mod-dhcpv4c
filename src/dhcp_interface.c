@@ -259,14 +259,8 @@ void dhcp_interface_dhcp_raw_read_handler(amxc_var_t* data) {
 
     // Check xid
     xid = ntohl(packet.raw.xid);
-    if(xid != lease->xid) {
-        uint32_t ciaddr = packet.raw.ciaddr;
-        SAH_TRACEZ_WARNING(ME, "XID mismatch: received %lu, expected %lu", xid, lease->xid);
-
-        // Check ip address
-        when_false_trace(ciaddr == lease->ip_addr, exit, ERROR,
-                         "Address mismatch: received %u, expected %u", ciaddr, lease->ip_addr);
-    }
+    when_false_trace(xid == lease->xid, exit, WARNING,
+                     "XID mismatch: received %lu, expected %lu", xid, lease->xid);
 
     when_false_trace(lease->flags.flag_admin_enabled == 1, exit, INFO,
                      "[%s] Lease is not enabled", lease->id);
