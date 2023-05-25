@@ -823,10 +823,9 @@ exit:
     return value_is_encap;
 }
 
-// Return 0 if success, -1 if error
 int check_configuration_token(const char* token, struct authentication_info* info) {
     int ret = -1;
-    when_str_empty_trace(token, exit, ERROR, "Configuration token is NULL");
+    when_str_empty_trace(token, exit, ERROR, "Configuration token is empty");
     when_null_trace(info, exit, ERROR, "Authentication info is NULL");
     when_false_trace(info->protocol == 0, exit, ERROR, "Protocol is not 0");
     // if protocol is 0, the authentication information field holds a simple configuration token
@@ -860,10 +859,8 @@ exit:
     return ret;
 }
 
-/*
- * According to rfc 3118, the replay detection must be a monochromic increasing value
- * return negative, 0, positive value, if current value is smaller than, equal or bigger than the value in the packet
- */
+// According to rfc 3118, the replay detection must be a monotonically increasing value
+// return negative, 0, positive value, if current value is smaller than, equal or bigger than the value in the packet
 int check_replay_detection(long long replay_detection, struct authentication_info* info) {
     int ret = 0;
 

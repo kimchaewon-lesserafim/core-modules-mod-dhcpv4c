@@ -367,6 +367,7 @@ exit:
 
 void dhcp_lease_set_retransmission_params(dhcp_lease_t* lease, amxc_var_t* params) {
     when_null_trace(lease, exit, ERROR, "Lease is NULL");
+    when_null_trace(params, exit, ERROR, "Params is NULL");
 
     amxc_var_convert(&lease->retransmission_strategy, GET_ARG(params, "RetransmissionStrategy"), AMXC_VAR_ID_LIST);
     lease->retransmission_step = 0;
@@ -429,5 +430,20 @@ void dhcp_lease_set_max_msg_size(dhcp_lease_t* lease) {
 exit:
     amxc_var_clean(&value);
     free(hex_str);
+    return;
+}
+
+void dhcp_lease_set_auth_params(dhcp_lease_t* lease, amxc_var_t* params) {
+    const char* auth_info = NULL;
+    when_null_trace(lease, exit, ERROR, "Lease is NULL");
+    when_null_trace(params, exit, ERROR, "Params is NULL");
+
+    auth_info = GET_CHAR(params, "AuthenticationInformation");
+    when_null_trace(auth_info, exit, ERROR, "Auth info is NULL");
+
+    strncpy(lease->authinfo, auth_info, AUTHINFO_LEN);
+    lease->check_authentication = GET_BOOL(params, "CheckAuthentication");
+
+exit:
     return;
 }

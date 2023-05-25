@@ -316,7 +316,7 @@ typedef struct dhcp_option {
 struct authentication_info {
     unsigned char protocol;
     unsigned char algorithm;
-    unsigned char RDM;
+    unsigned char rdm;
     unsigned char replay_detection[8];
     unsigned char authentication_information[0];
 } __attribute__ ((__packed__));

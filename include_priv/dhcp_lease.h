@@ -69,6 +69,7 @@
 #include <amxp/amxp.h>
 
 #include "dhcp_interface.h"
+#include "dhcp_options.h"
 
 #define MAX_TX_OPTIONS 16
 #define MAX_PARAM_RQS 32
@@ -154,11 +155,11 @@ typedef struct dhcp_lease {
     amxp_timer_t* rebind_timer;     // DHCP rebind timer
     dhcp_interface_t* intf;
     // authentication information
-//    bool checkAuthentication;
-//    char authinfo[AUTHINFO_LEN + 1];
-//    long long replayDetection;
+    bool check_authentication;
+    char authinfo[AUTHINFO_LEN + 1];
+    long long replay_detection;
     int raw_socket;
-    uint16_t max_msg_size;        // send maxMsgSize (option 57) in the DHCP DISCOVER and REQUEST
+    uint16_t max_msg_size;          // send maxMsgSize (option 57) in the DHCP DISCOVER and REQUEST
     unsigned char server_lladdr[ADDR_MAC_LEN];
 } dhcp_lease_t;
 
@@ -173,5 +174,6 @@ void dhcp_lease_config_req_ip_option(dhcp_lease_t* lease);
 void dhcp_lease_set_retransmission_params(dhcp_lease_t* lease, amxc_var_t* params);
 void dhcp_lease_init_renew_counter(dhcp_lease_t* lease);
 void dhcp_lease_set_max_msg_size(dhcp_lease_t* lease);
+void dhcp_lease_set_auth_params(dhcp_lease_t* lease, amxc_var_t* params);
 
 #endif // __DHCP_LEASE_H__

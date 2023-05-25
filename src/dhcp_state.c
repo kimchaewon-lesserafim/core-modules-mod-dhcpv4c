@@ -72,6 +72,7 @@
 #include "debug/sahtrace.h"
 #include "debug/sahtrace_macros.h"
 
+#include "dhcp_auth.h"
 #include "dhcp_packet.h"
 #include "dhcp_lease.h"
 #include "dhcp_state.h"
@@ -706,14 +707,11 @@ static void dhcp_state_on_offer(dhcp_lease_t* lease, dhcp_packet_t* packet) {
     }
 
     SAH_TRACEZ_INFO(ME, "[%s] Offer basic checks are ok", lease->id);
-    // TODO check authentication information if needed
-#if 0
-    if(dhcp_check_authinfo(lease, packet, lease->checkAuthentication)) {
+    if(dhcp_check_authinfo(lease, packet, lease->check_authentication) != 0) {
         lease->client_err = DHCLIENT_ERR_AUTHENTICATION_FAILURE;
         SAH_TRACEZ_ERROR(ME, "[%s] Offer received with bad Authentication Information.", lease->id);
-        return;
+        goto exit;
     }
-#endif
 
     // offer is acceptable, set ip address
     if(packet->dhcp_option[TAG_SUBNET_MASK].len == 4) {
@@ -733,7 +731,8 @@ static void dhcp_state_on_offer(dhcp_lease_t* lease, dhcp_packet_t* packet) {
     SAH_TRACEZ_INFO(ME, "[%s] Valid OFFER, Stop retransmit timer", lease->id);
     amxp_timer_stop(lease->retransmit_timer);
 
-    SAH_TRACEZ_NOTICE(ME, "[%s] DHCP server (%u.%u.%u.%u) offers %u.%u.%u.%u", lease->id, DHCP_IP_QUAD(lease->server_ip), DHCP_IP_QUAD(lease->ip_addr));
+    SAH_TRACEZ_NOTICE(ME, "[%s] DHCP server (%u.%u.%u.%u) offers %u.%u.%u.%u", lease->id,
+                      DHCP_IP_QUAD(lease->server_ip), DHCP_IP_QUAD(lease->ip_addr));
     // start requesting the offer
     dhcp_state_goto_requesting(lease);
 
