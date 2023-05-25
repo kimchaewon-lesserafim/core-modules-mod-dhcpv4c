@@ -120,7 +120,7 @@ static void dhcp_state_goto_inform_ok(dhcp_lease_t* lease, dhcp_packet_t* packet
 static void dhcp_state_on_offer(dhcp_lease_t* lease, dhcp_packet_t* packet);
 static void dhcp_state_on_ack(dhcp_lease_t* lease, dhcp_packet_t* packet);
 static void dhcp_state_on_nak(dhcp_lease_t* lease, dhcp_packet_t* packet);
-//static void dhcp_state_on_force_renew(dhcp_lease_t* lease, dhcp_packet_t* packet);
+static void dhcp_state_on_force_renew(dhcp_lease_t* lease, dhcp_packet_t* packet);
 static void dhcp_state_cleanup_data(dhcp_lease_t* lease, bool del_rqs_ip_option);
 static void dhcp_state_set_timer(uint32_t time, struct timeval* res, amxp_timer_t* timer);
 
@@ -882,36 +882,44 @@ exit:
 // The packet is checked to be UNICAST
 // Authentication is being checked.
 // Then go to the rebind state.
-#if 0
-static void dhcp_state_on_force_renew(UNUSED dhcp_lease_t* lease, UNUSED dhcp_packet_t* packet) {
-    SAH_TRACEZ_WARNING(ME, "[%s] %u.%u.%u.%u force renew %u.%u.%u.%u.", lease->id, DHCP_IP_QUAD(packet->other.sin_addr.s_addr), DHCP_IP_QUAD(lease->ip_addr));
+static void dhcp_state_on_force_renew(dhcp_lease_t* lease, dhcp_packet_t* packet) {
+    when_null_trace(lease, exit, ERROR, "Lease is NULL");
+    when_null_trace(packet, exit, ERROR, "Packet is NULL");
 
+    SAH_TRACEZ_WARNING(ME, "[%s] %u.%u.%u.%u force renews %u.%u.%u.%u.", lease->id,
+                       DHCP_IP_QUAD(packet->other.sin_addr.s_addr),
+                       DHCP_IP_QUAD(lease->ip_addr));
     SAH_TRACEZ_INFO(ME, "[%s] Force Renew received, stop retransmit timer", lease->id);
-    pcb_timer_stop(lease->retransmit_timer);
+    amxp_timer_stop(lease->retransmit_timer);
 
-    if(!dhclient_packet_check_lease(packet)) {
-        SAH_TRACEZ_WARNING(ME, "[%s] Invalid FORCERENEW received from [%u.%u.%u.%u]", lease->id, DHCP_IP_QUAD(packet->other.sin_addr.s_addr));
+    if(dhcp_packet_check_lease(packet) != 0) {
+        SAH_TRACEZ_WARNING(ME, "[%s] Invalid FORCERENEW received from [%u.%u.%u.%u]",
+                           lease->id, DHCP_IP_QUAD(packet->other.sin_addr.s_addr));
         lease->client_err = DHCLIENT_ERR_MSG_FAILURE;
-        return;
+        goto exit;
     }
 
     // Check authentication information
-    if(dhclient_check_authinfo(lease, packet, true)) {
+    if(dhcp_check_authinfo(lease, packet, true)) {
         lease->client_err = DHCLIENT_ERR_AUTHENTICATION_FAILURE;
-        SAH_TRACEZ_ERROR(ME, "[%s] FORCERENEW received with bad Authentication Information.", lease->id);
-        return;
+        SAH_TRACEZ_ERROR(ME, "[%s] FORCERENEW received with bad Authentication Information.",
+                         lease->id);
+        goto exit;
     }
 
     switch(lease->state) {
     case dhcp_client_state_bound:
-        dhclient_lease_force_rebind(lease, -1, -1);
+        amxp_timer_start(lease->rebind_timer, 0);
         break;
     default:
-        SAH_TRACEZ_ERROR(ME, "[%s] Receive FORCERENEW in wrong state[%d]", lease->id, lease->state);
+        SAH_TRACEZ_ERROR(ME, "[%s] Received FORCERENEW in wrong state[%d]",
+                         lease->id, lease->state);
         break;
     }
+
+exit:
+    return;
 }
-#endif
 
 // Cleanup the lease data according to the state
 static void dhcp_state_cleanup_data(dhcp_lease_t* lease, bool del_rqs_ip_option) {
@@ -990,7 +998,7 @@ void dhcp_state_on_dhcp(dhcp_lease_t* lease, dhcp_packet_t* packet) {
         //dhclient_stat_inc_counter(DHCLIENT_CNT_NO_RECV_NAK);
         break;
     case DHCPFORCERENEW:
-        //dhcp_state_on_force_renew(lease, packet);
+        dhcp_state_on_force_renew(lease, packet);
         //dhclient_stat_inc_counter(DHCLIENT_CNT_NO_RECV_FORCERENEW);
         break;
     default:
