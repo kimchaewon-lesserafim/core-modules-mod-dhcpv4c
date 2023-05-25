@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.7.0 - 2023-05-25(16:37:23 +0000)
+
+### New
+
+- Implement authentication (rfc 3118)
+
 ## Release v0.6.2 - 2023-05-12(14:08:55 +0000)
 
 ### Fixes
