@@ -92,12 +92,40 @@ static const char* state_str[dhcp_client_state_number] = {
     "Inform_ok"
 };
 
+static const char* error_str[] = {
+    "None",
+    "LocalRelease",
+    "RemoteNack",
+    "RenewTimeout",
+    "RebindTimeout",
+    "RequestingTimeout",
+    "InformTimeout",
+    "XidFailure",
+    "ServerIPFailure",
+    "IPAddrFailure",
+    "StateFailure",
+    "MsgFailure",
+    "LinkFailure",
+    "Authentication Failure"
+};
+
 static const char* dhcp_client_state_to_string(dhcp_client_state_t state) {
     const char* str = "Invalid";
 
     when_true_trace(state >= dhcp_client_state_number, exit, ERROR, "Invalid state");
 
     str = state_str[state];
+
+exit:
+    return str;
+}
+
+static const char* dhcp_error_to_string(unsigned long error) {
+    const char* str = "None";
+
+    when_true_trace(error > DHCLIENT_ERR_AUTHENTICATION_FAILURE, exit, ERROR, "Invalid error");
+
+    str = error_str[error];
 
 exit:
     return str;
@@ -148,6 +176,7 @@ void dhcp_dm_update(dhcp_lease_t* lease) {
     params = amxc_var_add_key(amxc_htable_t, &data, "parameters", NULL);
     amxc_var_add_key(cstring_t, params, "ifname", lease->ifname);
     amxc_var_add_key(cstring_t, params, "status", dhcp_client_state_to_string(lease->state));
+    amxc_var_add_key(cstring_t, params, "error", dhcp_error_to_string(lease->client_err));
 
     // More info must be provided in bound state
     if(lease->state == dhcp_client_state_bound) {

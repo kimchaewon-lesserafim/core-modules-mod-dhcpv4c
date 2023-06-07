@@ -242,6 +242,16 @@ close:
 }
 #endif
 
+static void dhcp_error_update(dhcp_lease_t* lease, unsigned long error) {
+    when_true(lease->client_err == error, exit);
+
+    lease->client_err = error;
+    dhcp_dm_update(lease);
+
+exit:
+    return;
+}
+
 // Update lease state
 static void dhcp_state_update(dhcp_lease_t* lease, dhcp_client_state_t state) {
     when_true(lease->state == state, exit);
@@ -546,7 +556,7 @@ static void dhcp_state_goto_renewing(dhcp_lease_t* lease) {
                                   lease->nr_tries, lease->renew_counter);
                 dhcp_packet_send(lease, DHCPRELEASE);
                 dhcp_state_cleanup_data(lease, true);
-                lease->client_err = DHCLIENT_ERR_RENEWING_TIMEOUT;
+                dhcp_error_update(lease, DHCLIENT_ERR_RENEWING_TIMEOUT);
 
                 SAH_TRACEZ_NOTICE(ME, "Goto init state");
                 dhcp_state_goto_init(lease);
@@ -694,13 +704,13 @@ static void dhcp_state_on_offer(dhcp_lease_t* lease, dhcp_packet_t* packet) {
 
     // an OFFER can only be received in the INIT state
     if(lease->state != dhcp_client_state_selecting) {
-        lease->client_err = DHCLIENT_ERR_STATE_FAILURE;
+        dhcp_error_update(lease, DHCLIENT_ERR_STATE_FAILURE);
         SAH_TRACEZ_ERROR(ME, "[%s] Offer received in wrong state[%d].", lease->id, lease->state);
         goto exit;
     }
 
     if(dhcp_packet_check_lease(packet) != 0) {
-        lease->client_err = DHCLIENT_ERR_MSG_FAILURE;
+        dhcp_error_update(lease, DHCLIENT_ERR_MSG_FAILURE);
         SAH_TRACEZ_ERROR(ME, "[%s] Invalid OFFER received from [%u.%u.%u.%u]", lease->id,
                          DHCP_IP_QUAD(packet->other.sin_addr.s_addr));
         goto exit;
@@ -708,7 +718,7 @@ static void dhcp_state_on_offer(dhcp_lease_t* lease, dhcp_packet_t* packet) {
 
     SAH_TRACEZ_INFO(ME, "[%s] Offer basic checks are ok", lease->id);
     if(dhcp_check_authinfo(lease, packet, lease->check_authentication) != 0) {
-        lease->client_err = DHCLIENT_ERR_AUTHENTICATION_FAILURE;
+        dhcp_error_update(lease, DHCLIENT_ERR_AUTHENTICATION_FAILURE);
         SAH_TRACEZ_ERROR(ME, "[%s] Offer received with bad Authentication Information.", lease->id);
         goto exit;
     }
@@ -792,19 +802,19 @@ static void dhcp_state_on_ack(dhcp_lease_t* lease, dhcp_packet_t* packet) {
             dhcp_state_goto_inform_ok(lease, packet);
         } else {
             // store the error code invalid server
-            lease->client_err = DHCLIENT_ERR_SERVER_IP_FAILURE;
+            dhcp_error_update(lease, DHCLIENT_ERR_SERVER_IP_FAILURE);
             SAH_TRACEZ_WARNING(ME, "[%s] No server id option in ack received from [%u.%u.%u.%u]",
                                lease->id, DHCP_IP_QUAD(packet->other.sin_addr.s_addr));
             goto exit;
         }
     } else {
         // store the error code invalid message
-        lease->client_err = DHCLIENT_ERR_MSG_FAILURE;
+        dhcp_error_update(lease, DHCLIENT_ERR_MSG_FAILURE);
         SAH_TRACEZ_WARNING(ME, "[%s] Invalid ack received from [%u.%u.%u.%u]",
                            lease->id, DHCP_IP_QUAD(packet->other.sin_addr.s_addr));
         goto exit;
     }
-    lease->client_err = DHCLIENT_ERR_NONE;
+    dhcp_error_update(lease, DHCLIENT_ERR_NONE);
 
 exit:
     return;
@@ -821,7 +831,7 @@ static void dhcp_state_on_nak(dhcp_lease_t* lease, dhcp_packet_t* packet) {
 
     // the transaction id of the NAK must match the one from the REQUEST
     if((lease->xid == 0) || (ntohl(packet->raw.xid) != lease->xid)) {
-        lease->client_err = DHCLIENT_ERR_XID_FAILURE;
+        dhcp_error_update(lease, DHCLIENT_ERR_XID_FAILURE);
         SAH_TRACEZ_ERROR(ME, "[%s] Nak received from %u.%u.%u.%u with invalid id", lease->id,
                          DHCP_IP_QUAD(packet->other.sin_addr.s_addr));
         goto exit;
@@ -832,7 +842,7 @@ static void dhcp_state_on_nak(dhcp_lease_t* lease, dhcp_packet_t* packet) {
         amxp_timer_stop(lease->retransmit_timer);
         // the known IP address gets NAKed by a server, cleanup everything
         dhcp_state_cleanup_data(lease, true);
-        lease->client_err = DHCLIENT_ERR_REMOTE_NACK;
+        dhcp_error_update(lease, DHCLIENT_ERR_REMOTE_NACK);
         // restart in the INIT state
         dhcp_state_goto_init(lease);
         break;
@@ -859,7 +869,7 @@ static void dhcp_state_on_nak(dhcp_lease_t* lease, dhcp_packet_t* packet) {
                 get_timestamp(&(lease->acquiring_time));
             }
 
-            lease->client_err = DHCLIENT_ERR_REMOTE_NACK;
+            dhcp_error_update(lease, DHCLIENT_ERR_REMOTE_NACK);
             // start acquiring a new lease
             dhcp_state_goto_init(lease);
         } else {
@@ -895,13 +905,13 @@ static void dhcp_state_on_force_renew(dhcp_lease_t* lease, dhcp_packet_t* packet
     if(dhcp_packet_check_lease(packet) != 0) {
         SAH_TRACEZ_WARNING(ME, "[%s] Invalid FORCERENEW received from [%u.%u.%u.%u]",
                            lease->id, DHCP_IP_QUAD(packet->other.sin_addr.s_addr));
-        lease->client_err = DHCLIENT_ERR_MSG_FAILURE;
+        dhcp_error_update(lease, DHCLIENT_ERR_MSG_FAILURE);
         goto exit;
     }
 
     // Check authentication information
     if(dhcp_check_authinfo(lease, packet, true)) {
-        lease->client_err = DHCLIENT_ERR_AUTHENTICATION_FAILURE;
+        dhcp_error_update(lease, DHCLIENT_ERR_AUTHENTICATION_FAILURE);
         SAH_TRACEZ_ERROR(ME, "[%s] FORCERENEW received with bad Authentication Information.",
                          lease->id);
         goto exit;
@@ -948,6 +958,7 @@ static void dhcp_state_cleanup_data(dhcp_lease_t* lease, bool del_rqs_ip_option)
     lease->xid = 0;
     lease->server_ip = INADDR_BROADCAST;
     lease->deadline.tv_sec = INFINITE_DELAY;
+    lease->client_err = DHCLIENT_ERR_NONE;
 
     dhcp_lease_init_renew_counter(lease);
     dhcp_lease_addr_update(lease, INADDR_ANY, 0);
@@ -1022,7 +1033,7 @@ void dhcp_state_on_bootp(UNUSED dhcp_lease_t* lease, UNUSED dhcp_packet_t* packe
 
     // the transaction id of the REPLY must match the one from the REQUEST
     if(!lease->xid || (ntohl(packet->raw.xid) != lease->xid)) {
-        lease->client_err = DHCLIENT_ERR_XID_FAILURE;
+        dhcp_error_update(lease, DHCLIENT_ERR_XID_FAILURE);
         SAH_TRACEZ_ERROR(ME, "[%s] Bootp from %u.%u.%u.%u with invalid id", lease->id, DHCP_IP_QUAD(packet->other.sin_addr.s_addr));
         return;
     }
@@ -1065,7 +1076,7 @@ void dhcp_state_on_bootp(UNUSED dhcp_lease_t* lease, UNUSED dhcp_packet_t* packe
     lease->renew_time.tv_sec = INFINITE_DELAY;
     lease->rebind_time.tv_sec = INFINITE_DELAY;
 
-    lease->client_err = DHCLIENT_ERR_NONE;
+    dhcp_error_update(lease, DHCLIENT_ERR_NONE);
 #endif
 }
 
@@ -1247,7 +1258,7 @@ void dhcp_state_on_timeout(dhcp_lease_t* lease) {
         } else {
             SAH_TRACEZ_INFO(ME, "State: dhcp_client_state_requesting, [%d] goto init state", lease->nr_tries);
             // store the error code requesting timeout
-            lease->client_err = DHCLIENT_ERR_REQUESTING_TIMEOUT;
+            dhcp_error_update(lease, DHCLIENT_ERR_REQUESTING_TIMEOUT);
             dhcp_state_goto_init(lease);
         }
         break;
@@ -1274,7 +1285,7 @@ void dhcp_state_on_timeout(dhcp_lease_t* lease) {
                 SAH_TRACEZ_NOTICE(ME, "Retransmit REQUEST done[%d of %d] or rebind time expired", lease->nr_tries, lease->renew_counter);
                 dhcp_packet_send(lease, DHCPRELEASE);
                 dhcp_state_cleanup_data(lease, true);
-                lease->client_err = DHCLIENT_ERR_RENEWING_TIMEOUT;
+                dhcp_error_update(lease, DHCLIENT_ERR_RENEWING_TIMEOUT);
                 dhcp_state_goto_init(lease);
             }
         } else {
@@ -1285,7 +1296,7 @@ void dhcp_state_on_timeout(dhcp_lease_t* lease) {
             } else {
                 // go to the REBINDING state
                 dhcp_state_goto_rebinding(lease);
-                lease->client_err = DHCLIENT_ERR_RENEWING_TIMEOUT;
+                dhcp_error_update(lease, DHCLIENT_ERR_RENEWING_TIMEOUT);
             }
         }
         break;
@@ -1298,7 +1309,7 @@ void dhcp_state_on_timeout(dhcp_lease_t* lease) {
         } else {
             // cleanup everything including the req IP option
             dhcp_state_cleanup_data(lease, true);
-            lease->client_err = DHCLIENT_ERR_REBINDING_TIMEOUT;
+            dhcp_error_update(lease, DHCLIENT_ERR_REBINDING_TIMEOUT);
             // remember time when address acquisition starts
             get_timestamp(&(lease->acquiring_time));
             // we go back to the initial state of DHCP
@@ -1319,7 +1330,7 @@ void dhcp_state_on_timeout(dhcp_lease_t* lease) {
     // send another INFORM message
     case dhcp_client_state_inform_ok:
         // reaction on renew: restart INFORMing store the error code inform timeout
-        lease->client_err = DHCLIENT_ERR_INFORM_TIMEOUT;
+        dhcp_error_update(lease, DHCLIENT_ERR_INFORM_TIMEOUT);
         dhcp_state_goto_informing(lease);
         break;
 
@@ -1386,7 +1397,7 @@ void dhcp_state_on_timeout_rebind(dhcp_lease_t* lease) {
         } else {
             // go to the REBINDING state
             dhcp_state_goto_rebinding(lease);
-            lease->client_err = DHCLIENT_ERR_RENEWING_TIMEOUT;
+            dhcp_error_update(lease, DHCLIENT_ERR_RENEWING_TIMEOUT);
         }
         break;
     case dhcp_client_state_rebinding:
@@ -1449,7 +1460,7 @@ void dhcp_state_release(dhcp_lease_t* lease) {
 
     // Put the lease in idle state
     dhcp_state_stop(lease);
-    lease->client_err = DHCLIENT_ERR_LOCAL_RELEASE;
+    dhcp_error_update(lease, DHCLIENT_ERR_LOCAL_RELEASE);
 }
 
 // Send a DECLINE message for the specified lease
