@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.9.0 - 2023-06-07(08:37:38 +0000)
+
+### New
+
+- Send client error information to the datamodel
+
 ## Release v0.8.0 - 2023-05-26(09:21:29 +0000)
 
 ### New

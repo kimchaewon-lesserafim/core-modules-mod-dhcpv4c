@@ -1,3 +1,9 @@
+mod-dhcpv4c (0.9.0) unstable; urgency=medium
+
+  * Send client error information to the datamodel
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 07 Jun 2023 08:37:38 +0000
+
 mod-dhcpv4c (0.8.0) unstable; urgency=medium
 
   * Add forcerenew support (rfc 3203)
