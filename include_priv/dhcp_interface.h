@@ -73,7 +73,7 @@ typedef struct dhcp_interface {
     dhcp_lease_p lease;  // DHCP lease information
     char name[IFNAMSIZ]; // Interface name
     char* intf_path;     // Interface path (TR181 path)
-    int dhcp_sock;       // Socket
+    int dhcp_sock;       // UDP socket
     int dhcp_raw_sock;   // Raw socket, used to retrieve the dhcp server mac address
     unsigned short tos;  // Type Of Service
 } dhcp_interface_t;

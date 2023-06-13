@@ -66,9 +66,14 @@
 #include <assert.h>
 #include <stdint.h>
 #include <inttypes.h>
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <fcntl.h>
 
 #include <amxc/amxc.h>
 #include <amxc/amxc_macros.h>
+#include <yajl/yajl_gen.h>
+#include <amxj/amxj_variant.h>
 #include "debug/sahtrace.h"
 #include "debug/sahtrace_macros.h"
 
@@ -91,9 +96,6 @@
 // no overflow will happen when time is expressed in ms.
 #define MAX_LEASETIME (21 * 24 * 60 * 60)
 
-// define path and base filename to export lease data
-//#define EXPORT_FILENAME CONFIG_RWDATAPATH "/dhcplease"
-
 // Uncrustify messes up the compare operator in timercmp
 // Replace them with defines
 // Also, disable uncrustify for these defines as they cause issues
@@ -101,9 +103,6 @@
 #define CMP_OPERATOR_GT >
 #define CMP_OPERATOR_LT <
 // *INDENT-ON*
-
-static bool release_on_reboot = false; // Used to store the release on reboot parameter's value
-static bool boot_release = false;      // Used to know if the release on reboot is made at reboot
 
 static void dhcp_state_update(dhcp_lease_t* lease, dhcp_client_state_t state);
 static void dhcp_state_set_timeout(dhcp_lease_t* lease, struct timeval* deadline, int step0);
@@ -168,79 +167,111 @@ exit:
     return;
 }
 
-#if 0 // remove file writing for now
+static int dhcp_var_to_lease_info(dhcp_lease_t* lease, amxc_var_t* data) {
+    int ret = -1;
+    int rv = -1;
+    struct in_addr addr;
+    const char* str = NULL;
+    unsigned int bin_len = 0;
+    unsigned char* bin = NULL;
+
+    memset(&addr, 0, sizeof(addr));
+    when_null_trace(lease, exit, ERROR, "Lease is NULL");
+    when_null_trace(data, exit, ERROR, "Data is NULL");
+
+    str = GET_CHAR(data, "ID");
+    when_str_empty_trace(str, exit, ERROR, "No lease ID found");
+    strncpy(lease->id, str, sizeof(lease->id) - 1);
+
+    lease->xid = GET_UINT32(data, "XID");
+    when_true_trace(lease->xid == 0, exit, ERROR, "No valid XID found");
+
+    str = GET_CHAR(data, "IP Address");
+    when_str_empty_trace(str, exit, ERROR, "No lease IP found");
+    rv = inet_pton(AF_INET, str, &lease->ip_addr);
+    when_true_trace(rv != 1, exit, ERROR, "Failed to parse lease IP");
+
+    str = GET_CHAR(data, "Subnet Mask");
+    when_str_empty_trace(str, exit, ERROR, "No subnet mask found");
+    rv = inet_pton(AF_INET, str, &lease->netmask);
+    when_true_trace(rv != 1, exit, ERROR, "Failed to parse subnet mask");
+
+    str = GET_CHAR(data, "Server IP");
+    when_str_empty_trace(str, exit, ERROR, "No server IP found");
+    rv = inet_pton(AF_INET, str, &lease->server_ip);
+    when_true_trace(rv != 1, exit, ERROR, "Failed to parse server IP");
+
+    str = GET_CHAR(data, "Server MAC Address");
+    when_str_empty_trace(str, exit, ERROR, "No server MAC address found");
+    bin = hex_to_bin(str, &bin_len);
+    when_null_trace(bin, exit, ERROR, "Failed to parse server MAC address");
+    memcpy(lease->server_lladdr, bin, sizeof(lease->server_lladdr));
+
+    ret = 0;
+
+exit:
+    free(bin);
+    return ret;
+}
+
+static void dhcp_lease_info_to_var(dhcp_lease_t* lease, amxc_var_t* data) {
+    struct in_addr addr;
+    char* hex = NULL;
+
+    memset(&addr, 0, sizeof(addr));
+    when_null_trace(lease, exit, ERROR, "Lease is NULL");
+    when_null_trace(data, exit, ERROR, "Data is NULL");
+
+    amxc_var_set_type(data, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, data, "ID", lease->id);
+    amxc_var_add_key(uint32_t, data, "XID", lease->xid);
+    addr.s_addr = lease->ip_addr;
+    amxc_var_add_key(cstring_t, data, "IP Address", inet_ntoa(addr));
+    addr.s_addr = lease->netmask;
+    amxc_var_add_key(cstring_t, data, "Subnet Mask", inet_ntoa(addr));
+    addr.s_addr = lease->server_ip;
+    amxc_var_add_key(cstring_t, data, "Server IP", inet_ntoa(addr));
+    hex = bin_to_hex(lease->server_lladdr, sizeof(lease->server_lladdr));
+    amxc_var_add_key(cstring_t, data, "Server MAC Address", hex);
+
+exit:
+    free(hex);
+}
+
 // Function to export lease data in file
 static void dhcp_state_export_in_file(dhcp_lease_t* lease) {
-    FILE* leaseFile = NULL;
-    int stat;
-    char filename[512];
+    int file = -1;
+    int ret = -1;
+    const char* filename = NULL;
+    amxc_var_t data;
+    amxc_string_t str;
+    variant_json_t* writer = NULL;
 
-    if(sprintf(filename, "%s_%s", EXPORT_FILENAME, lease->ifname) < 0) {
-        SAH_TRACE_ERROR("filename is wrong");
-        return;
-    }
-    leaseFile = fopen(filename, "w");
-    if(leaseFile == NULL) {
-        SAH_TRACE_ERROR("Unable to create file %s", EXPORT_FILENAME);
-        return;
-    }
-    // Save Interface name
-    stat = fprintf(leaseFile, "%s\n", object_da_parameterCharValue(lease->obj, "IPIntf"));
-    if(stat <= 0) {
-        goto close;
-    }
+    amxc_string_init(&str, 0);
+    amxc_var_init(&data);
+    when_null_trace(lease, exit, ERROR, "Lease is NULL");
 
-    // Save transaction ID
-    stat = fprintf(leaseFile, "%lu\n", lease->xid);
-    if(stat <= 0) {
-        goto close;
-    }
+    amxc_string_setf(&str, "%s/dhcplease_%s", lease->storage_path, lease->ifname);
+    filename = amxc_string_get(&str, 0);
 
-    // Save ip address
-    stat = fprintf(leaseFile, "%s\n", object_da_parameterCharValue(lease->obj, "IPAddress"));
-    if(stat <= 0) {
-        goto close;
+    file = open(filename, O_WRONLY | O_CREAT, 0644);
+    when_true_trace(file < 0, exit, ERROR, "Unable to create file %s", filename);
+
+    dhcp_lease_info_to_var(lease, &data);
+    amxj_writer_new(&writer, &data);
+    ret = amxj_write(writer, file);
+
+    close(file);
+    if((ret <= 0) && (remove(filename) != 0)) {
+        SAH_TRACE_ERROR("Error removing file %s", filename);
     }
 
-    // Save netmask
-    stat = fprintf(leaseFile, "%s\n", object_da_parameterCharValue(lease->obj, "SubnetMask"));
-    if(stat <= 0) {
-        goto close;
-    }
-
-    // Save dhcp server ip address
-    stat = fprintf(leaseFile, "%s\n", object_da_parameterCharValue(lease->obj, "DHCPServer"));
-    if(stat <= 0) {
-        goto close;
-    }
-
-    // ip router
-    stat = fprintf(leaseFile, "%s\n", object_da_parameterCharValue(lease->obj, "IPRouters"));
-    if(stat <= 0) {
-        goto close;
-    }
-
-    // Save server mac address
-    stat = fprintf(leaseFile, "%x:%x:%x:%x:%x:%x\n", lease->server_lladdr[0]
-                   , lease->server_lladdr[1]
-                   , lease->server_lladdr[2]
-                   , lease->server_lladdr[3]
-                   , lease->server_lladdr[4]
-                   , lease->server_lladdr[5]);
-    if(stat <= 0) {
-        goto close;
-    }
-
-close:
-    fclose(leaseFile);
-    if(stat <= 0) {
-        if(remove(filename) != 0) {
-            SAH_TRACE_ERROR("Error removing file");
-        }
-    }
+exit:
+    amxj_writer_delete(&writer);
+    amxc_var_clean(&data);
+    amxc_string_clean(&str);
     return;
 }
-#endif
 
 static void dhcp_error_update(dhcp_lease_t* lease, unsigned long error) {
     when_true(lease->client_err == error, exit);
@@ -259,22 +290,26 @@ static void dhcp_state_update(dhcp_lease_t* lease, dhcp_client_state_t state) {
     lease->state = state;
     dhcp_dm_update(lease);
 
-#if 0 // don't write files for now
-    if(release_on_reboot && (lease->state == dhcp_client_state_bound)) {
+    // If no release on reboot is requested, skip the next section
+    when_false(lease->release_reboot, exit);
+
+    if(lease->state == dhcp_client_state_bound) {
         dhcp_state_export_in_file(lease);
-    } else if(release_on_reboot && (lease->state != dhcp_client_state_bound) && (lease->state != dhcp_client_state_renewing) && (lease->state != dhcp_client_state_rebinding) && boot_release) {
-        char filename[512];
-        if(lease->ifname[0] == 0) {
-            return;
+    } else if((lease->state != dhcp_client_state_renewing) &&
+              (lease->state != dhcp_client_state_rebinding) &&
+              !str_empty(lease->ifname) &&
+              lease->release_reboot_done) {
+        amxc_string_t str;
+        amxc_string_init(&str, 0);
+
+        amxc_string_setf(&str, "%s/dhcplease_%s", lease->storage_path, lease->ifname);
+        if(remove(amxc_string_get(&str, 0)) != 0) {
+            SAH_TRACEZ_ERROR(ME, "Error removing file %s", amxc_string_get(&str, 0));
         }
 
-        if(sprintf(filename, "%s_%s", EXPORT_FILENAME, lease->ifname) > 0) {
-            if(remove(filename) != 0) {
-                SAH_TRACE_ERROR("Error removing file");
-            }
-        }
+        amxc_string_clean(&str);
     }
-#endif
+
 exit:
     return;
 }
@@ -910,7 +945,7 @@ static void dhcp_state_on_force_renew(dhcp_lease_t* lease, dhcp_packet_t* packet
     }
 
     // Check authentication information
-    if(dhcp_check_authinfo(lease, packet, true)) {
+    if(dhcp_check_authinfo(lease, packet, true) != 0) {
         dhcp_error_update(lease, DHCLIENT_ERR_AUTHENTICATION_FAILURE);
         SAH_TRACEZ_ERROR(ME, "[%s] FORCERENEW received with bad Authentication Information.",
                          lease->id);
@@ -1080,121 +1115,61 @@ void dhcp_state_on_bootp(UNUSED dhcp_lease_t* lease, UNUSED dhcp_packet_t* packe
 #endif
 }
 
-static void dhcp_state_release_on_reboot(UNUSED dhcp_lease_t* lease) {
-#if 0
-    FILE* file = NULL;
-    char filename[512];
-    char line[512];
-    char* data = NULL;
-    char* token = NULL;
-    uint32_t gateway = 0;
+static void dhcp_state_release_on_reboot(dhcp_lease_t* lease) {
+    int ret = 0;
+    int file = -1;
     int noroute = 1;
-    int i = 0;
+    amxc_string_t str;
+    amxc_var_t* data = NULL;
+    const char* filename = NULL;
+    variant_json_t* reader = NULL;
 
-    if(sprintf(filename, "%s_%s", EXPORT_FILENAME, lease->ifname) <= 0) {
-        return;
-    }
-    file = fopen(filename, "r");
-    if(file == NULL) {
-        goto noclose;
-    }
-    // scan file
-    // interface name
-    if(fscanf(file, "%s", line) == 0) {
-        goto close;
-    }
+    amxc_string_init(&str, 0);
+    amxj_reader_new(&reader);
 
-    strncpy(lease->id, line, DHCLIENT_ID_LEN - 1);
-    lease->id[DHCLIENT_ID_LEN - 1] = 0;
+    when_null_trace(lease, exit, ERROR, "Lease is NULL");
+    when_str_empty_trace(lease->ifname, exit, ERROR, "Lease-> ifname is empty");
 
-    // transaction id
-    if(fscanf(file, "%s", line) == 0) {
-        goto close;
+    amxc_string_setf(&str, "%s/dhcplease_%s", lease->storage_path, lease->ifname);
+    filename = amxc_string_get(&str, 0);
+    file = open(filename, O_RDONLY);
+    when_true_trace(file < 0, exit, ERROR, "Failed to open file %s for reading", filename);
+
+    ret = amxj_read(reader, file);
+    while(ret > 0) {
+        ret = amxj_read(reader, file);
     }
 
-    lease->xid = strtoul(line, NULL, 10);
+    data = amxj_reader_result(reader);
+    close(file);
 
-    // ip address
-    if(fscanf(file, "%s", line) == 0) {
-        goto close;
-    }
+    ret = dhcp_var_to_lease_info(lease, data);
+    when_failed_trace(ret, exit, ERROR, "Failed to parse lease information from file");
 
-    if(inet_pton(AF_INET, line, &lease->ip_addr) != 1) {
-        goto close;
-    }
+    ret = setsockopt(lease->intf->dhcp_raw_sock, SOL_SOCKET, SO_DONTROUTE, &noroute, sizeof(noroute));
+    when_true_trace(ret < 0, exit, ERROR, "Setsockopt(SO_DONTROUTE) failed: %d", ret);
 
-    // netmask
-    if(fscanf(file, "%s", line) == 0) {
-        goto close;
-    }
-
-    if(inet_pton(AF_INET, line, &lease->netmask) != 1) {
-        goto close;
-    }
-
-    //dhcp server ip address
-    if(fscanf(file, "%s", line) == 0) {
-        goto close;
-    }
-
-    data = strtok(line, "s");
-    if(inet_pton(AF_INET, data, &lease->server_ip) != 1) {
-        goto close;
-    }
-
-    // router ip address
-    if(fscanf(file, "%s", line) == 0) {
-        goto close;
-    }
-
-    if(inet_pton(AF_INET, line, &gateway) != 1) {
-        goto close;
-    }
-
-    // dhcp server mac address
-    if(fscanf(file, "%s", line) == 0) {
-        goto close;
-    }
-
-    token = strtok(line, ":");
-    if(token == NULL) {
-        goto close;
-    }
-
-    while(token != NULL) {
-        lease->server_lladdr[i] = (unsigned char) strtol(token, NULL, 16);
-        i++;
-        token = strtok(NULL, ":");
-    }
-
-    // specify SO_DONTROUTE to socket
-    if(setsockopt(lease->iface->dhcp_raw_sock, SOL_SOCKET, SO_DONTROUTE, &noroute, sizeof(noroute)) < 0) {
-        SAH_TRACE_ERROR("Setsockopt(SO_DONT_ROUTE) failed");
-    }
-
-    lease->rawSocket = 1;
+    lease->raw_socket = true;
     dhcp_packet_send(lease, DHCPRELEASE);
 
-    // Remove SO_DONTROUTE option to socket
     noroute = 0;
-    if(setsockopt(lease->iface->dhcp_raw_sock, SOL_SOCKET, SO_DONTROUTE, &noroute, sizeof(noroute)) < 0) {
-        SAH_TRACE_ERROR("Setsockopt(SO_DONT_ROUTE) failed");
-    }
+    ret = setsockopt(lease->intf->dhcp_raw_sock, SOL_SOCKET, SO_DONTROUTE, &noroute, sizeof(noroute));
+    when_true_trace(ret < 0, exit, ERROR, "Setsockopt(SO_DONTROUTE) failed: %d", ret);
 
-    // clean few parameter's lease, otherwise the sames will be used for the next DORA
-    lease->rawSocket = 0;
+    // Clean some of the lease parameters, otherwise they will be used for the next DORA cycle
     lease->xid = 0;
     lease->ip_addr = 0;
     lease->netmask = 0;
     lease->server_ip = 0;
-    boot_release = 1;
-    gateway = 0;
+    lease->raw_socket = false;
+    lease->release_reboot_done = true;
+    memset(lease->server_lladdr, 0, sizeof(lease->server_lladdr));
 
-close:
-    fclose(file);
-noclose:
+exit:
+    amxc_var_delete(&data);
+    amxc_string_clean(&str);
+    amxj_reader_delete(&reader);
     return;
-#endif
 }
 
 // Timeout occured when waiting for packet, retransmit timeout
@@ -1229,7 +1204,7 @@ void dhcp_state_on_timeout(dhcp_lease_t* lease) {
     case dhcp_client_state_init:
         // ready to start DISCOVERing
         // First check if a release must be done at reboot
-        if(release_on_reboot && !boot_release) {
+        if(lease->release_reboot && !lease->release_reboot_done) {
             dhcp_state_release_on_reboot(lease);
         }
 

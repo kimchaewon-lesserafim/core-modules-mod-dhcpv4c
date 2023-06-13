@@ -158,7 +158,10 @@ typedef struct dhcp_lease {
     bool check_authentication;
     char authinfo[AUTHINFO_LEN + 1];
     long long replay_detection;
-    int raw_socket;
+    bool raw_socket;                // Indicates if the raw socket should be used for sending packets
+    bool release_reboot;            // Indicates if this lease should be released after a reboot
+    bool release_reboot_done;       // Indicates if this lease has been released after booting
+    char* storage_path;             // Location to store the lease info when needed for release on reboot
     uint16_t max_msg_size;          // send maxMsgSize (option 57) in the DHCP DISCOVER and REQUEST
     unsigned char server_lladdr[ADDR_MAC_LEN];
 } dhcp_lease_t;
@@ -175,5 +178,6 @@ void dhcp_lease_set_retransmission_params(dhcp_lease_t* lease, amxc_var_t* param
 void dhcp_lease_init_renew_counter(dhcp_lease_t* lease);
 void dhcp_lease_set_max_msg_size(dhcp_lease_t* lease);
 void dhcp_lease_set_auth_params(dhcp_lease_t* lease, amxc_var_t* params);
+void dhcp_lease_set_storage_path(dhcp_lease_t* lease, const char* path);
 
 #endif // __DHCP_LEASE_H__

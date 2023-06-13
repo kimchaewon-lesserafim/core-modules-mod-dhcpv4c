@@ -80,6 +80,9 @@
 #define DEFAULT_BROADCAST_FLAGS 0xFFFF
 #define RENEW_NROFRETRIES 3
 
+// define a default path to export lease data
+#define DEFAULT_EXPORT_FILENAME "/etc/config/tr181-dhcpv4client"
+
 // By default set the broadcast flag so that it does not break
 // the scenario on NAT enabled interfaces. Currently NAT is unable to handle
 // unicast DHCP messages in response to DHCP discover and request messages
@@ -157,7 +160,7 @@ static int dhcp_lease_init(dhcp_lease_t* lease, const char* id, dhcp_interface_t
     lease->tos = -1;
     lease->priority = -1;
     lease->renew_counter = -1;
-    lease->raw_socket = 0;
+    lease->raw_socket = false;
     lease->xid = 0;
 
     // timers
@@ -226,6 +229,7 @@ void dhcp_lease_delete(dhcp_lease_t** lease) {
     amxc_var_clean(&(*lease)->req_options);
     amxc_var_clean(&(*lease)->sent_options);
     amxc_var_clean(&(*lease)->retransmission_strategy);
+    free((*lease)->storage_path);
     free(*lease);
     *lease = NULL;
 
@@ -443,6 +447,23 @@ void dhcp_lease_set_auth_params(dhcp_lease_t* lease, amxc_var_t* params) {
 
     strncpy(lease->authinfo, auth_info, AUTHINFO_LEN);
     lease->check_authentication = GET_BOOL(params, "CheckAuthentication");
+
+exit:
+    return;
+}
+
+void dhcp_lease_set_storage_path(dhcp_lease_t* lease, const char* path) {
+    when_null_trace(lease, exit, ERROR, "Lease is NULL");
+
+    free(lease->storage_path);
+
+    if(str_empty(path)) {
+        lease->storage_path = strdup(DEFAULT_EXPORT_FILENAME);
+    } else {
+        lease->storage_path = strdup(path);
+    }
+
+    SAH_TRACEZ_INFO(ME, "[%s] Lease storage path is set to %s", lease->id, lease->storage_path);
 
 exit:
     return;

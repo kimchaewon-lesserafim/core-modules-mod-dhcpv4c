@@ -620,7 +620,7 @@ void dhcp_packet_send(dhcp_lease_t* lease, dhcp_msg_type_t msgtype) {
     }
 
     // send it
-    if(lease->raw_socket == -1) {
+    if(!lease->raw_socket) {
         ret = sys_send_dhcp_packet(lease->intf->dhcp_sock,
                                    &packet,
                                    packet.other.sin_addr.s_addr == INADDR_BROADCAST ? INADDR_ANY : lease->ip_addr);
