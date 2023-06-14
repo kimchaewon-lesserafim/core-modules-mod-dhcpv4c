@@ -468,3 +468,23 @@ void dhcp_lease_set_storage_path(dhcp_lease_t* lease, const char* path) {
 exit:
     return;
 }
+
+void dhcp_lease_set_socket_opts(dhcp_lease_t* lease, amxc_var_t* params) {
+    int dscp = 0;
+
+    when_null_trace(lease, exit, ERROR, "Lease is NULL");
+    when_null_trace(params, exit, ERROR, "Params is NULL");
+
+    lease->priority = GET_INT32(params, "PriorityMark");
+
+    dscp = GET_INT32(params, "DSCPMark");
+    lease->tos = (dscp > 0) ? dscp << 2 : 0;
+
+    if(lease->intf != NULL) {
+        lease->intf->tos = lease->tos;
+        dhcp_interface_dhcp_socket_settos(lease->intf);
+    }
+
+exit:
+    return;
+}
