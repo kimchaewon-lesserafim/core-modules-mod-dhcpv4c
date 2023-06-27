@@ -1,3 +1,10 @@
+mod-dhcpv4c (0.11.0) unstable; urgency=medium
+
+  * Implement updating of socket dscp and priority values
+  *  [TR181-DHCPv4Client] It must be possible to configure broadcast/unicast mode
+
+ -- SAH bot <sahbot@softathome.com>  Tue, 27 Jun 2023 12:51:06 +0000
+
 mod-dhcpv4c (0.10.0) unstable; urgency=medium
 
   * Send release after reboot if necessary

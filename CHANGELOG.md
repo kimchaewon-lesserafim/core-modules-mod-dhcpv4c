@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.11.0 - 2023-06-27(12:51:06 +0000)
+
+### New
+
+- Implement updating of socket dscp and priority values
+-  [TR181-DHCPv4Client] It must be possible to configure broadcast/unicast mode
+
 ## Release v0.10.0 - 2023-06-13(11:28:45 +0000)
 
 ### New
