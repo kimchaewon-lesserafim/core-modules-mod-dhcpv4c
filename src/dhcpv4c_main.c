@@ -144,6 +144,7 @@ static int dhcpv4c_set_state_start(UNUSED const char* function_name,
 
     dhcp_lease_set_retransmission_params(intf->lease, args);
     dhcp_lease_set_auth_params(intf->lease, args);
+    dhcp_lease_set_broadcast_flag_params(intf->lease, args);
     dhcp_lease_set_storage_path(intf->lease, GET_CHAR(args, "storage-path"));
     dhcp_lease_set_socket_opts(intf->lease, args);
     intf->lease->release_reboot = GET_BOOL(args, "ReleaseOnReboot");
@@ -229,6 +230,7 @@ static int dhcpv4c_config_update(UNUSED const char* function_name,
     dhcp_lease_set_retransmission_params(intf->lease, args);
     dhcp_lease_set_auth_params(intf->lease, args);
     dhcp_lease_set_socket_opts(intf->lease, args);
+    dhcp_lease_set_broadcast_flag_params(intf->lease, args);
     intf->lease->release_reboot = GET_BOOL(args, "ReleaseOnReboot");
 
     rv = 0;

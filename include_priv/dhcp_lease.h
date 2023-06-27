@@ -180,5 +180,6 @@ void dhcp_lease_set_max_msg_size(dhcp_lease_t* lease);
 void dhcp_lease_set_auth_params(dhcp_lease_t* lease, amxc_var_t* params);
 void dhcp_lease_set_storage_path(dhcp_lease_t* lease, const char* path);
 void dhcp_lease_set_socket_opts(dhcp_lease_t* lease, amxc_var_t* params);
+void dhcp_lease_set_broadcast_flag_params(dhcp_lease_t* lease, amxc_var_t* params);
 
 #endif // __DHCP_LEASE_H__

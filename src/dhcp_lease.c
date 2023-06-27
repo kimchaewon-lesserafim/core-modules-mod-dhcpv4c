@@ -488,3 +488,13 @@ void dhcp_lease_set_socket_opts(dhcp_lease_t* lease, amxc_var_t* params) {
 exit:
     return;
 }
+
+void dhcp_lease_set_broadcast_flag_params(dhcp_lease_t* lease, amxc_var_t* params) {
+    when_null_trace(lease, exit, ERROR, "Lease is NULL");
+    when_null_trace(params, exit, ERROR, "Params is NULL");
+
+    lease->broadcast_flags = amxc_var_dyncast(uint16_t, GET_ARG(params, "BroadcastFlag"));
+
+exit:
+    return;
+}

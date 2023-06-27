@@ -229,7 +229,8 @@ void dhcp_interface_dhcp_raw_socket_stop(dhcp_interface_t* intf) {
         SAH_TRACEZ_ERROR(ME, "Failed to remove fd from event loop");
     }
 
-    close(intf->dhcp_raw_sock);
+    int ret = close(intf->dhcp_raw_sock);
+    when_true_trace(ret < 0, exit, ERROR, "Closing raw socket failed: %s", strerror(errno));
     intf->dhcp_raw_sock = -1;
 
 exit:
