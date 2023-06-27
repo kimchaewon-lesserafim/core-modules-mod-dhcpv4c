@@ -164,6 +164,7 @@ static int dhcpv4c_set_state_stop(UNUSED const char* function_name,
                                   UNUSED amxc_var_t* ret) {
     dhcp_interface_t* intf = NULL;
     const char* intf_path = GET_CHAR(args, "Interface");
+    const char* ifname = GET_CHAR(args, "IfName");
     int rv = -1;
 
     when_str_empty_trace(intf_path, exit, ERROR, "Given interface path is empty");
@@ -172,6 +173,13 @@ static int dhcpv4c_set_state_stop(UNUSED const char* function_name,
     intf = dhcp_interface_find_by_path(intf_path);
     when_null_trace(intf, exit, ERROR, "Could not get dhcp interface for intf %s", intf_path);
     when_null_trace(intf->lease, exit, ERROR, "Could not get dhcp lease for intf %s", intf_path);
+
+    // If IfName is empty, the network interface is gone
+    // Set release_reboot_done to false to ensure that the lease file is not removed
+    // when going to IDLE state
+    if(str_empty(ifname)) {
+        intf->lease->release_reboot_done = false;
+    }
 
     dhcp_state_release(intf->lease);
     dhcp_lease_disable(intf->lease);
