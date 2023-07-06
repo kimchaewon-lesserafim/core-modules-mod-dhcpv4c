@@ -81,6 +81,7 @@
 #include "dhcp_state.h"
 #include "dhcp_util.h"
 #include "dhcp_txoption.h"
+#include "dhcp_stat.h"
 
 static int dhcpv4c_set_state_start(UNUSED const char* function_name,
                                    amxc_var_t* args,
@@ -247,6 +248,34 @@ exit:
     return rv;
 }
 
+static int dhcpv4c_get_statistics(UNUSED const char* function_name,
+                                  UNUSED amxc_var_t* args,
+                                  amxc_var_t* ret) {
+
+    amxc_var_set_type(ret, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(uint32_t, ret, "CorruptPackets", dhcp_stat_get_counter(DHCLIENT_CNT_NO_CORRUPT));
+    amxc_var_add_key(uint32_t, ret, "Discover", dhcp_stat_get_counter(DHCLIENT_CNT_NO_SENT_DISCOVER));
+    amxc_var_add_key(uint32_t, ret, "Request", dhcp_stat_get_counter(DHCLIENT_CNT_NO_SENT_REQUEST));
+    amxc_var_add_key(uint32_t, ret, "Decline", dhcp_stat_get_counter(DHCLIENT_CNT_NO_SENT_DECLINE));
+    amxc_var_add_key(uint32_t, ret, "Release", dhcp_stat_get_counter(DHCLIENT_CNT_NO_SENT_RELEASE));
+    amxc_var_add_key(uint32_t, ret, "Inform", dhcp_stat_get_counter(DHCLIENT_CNT_NO_SENT_INFORM));
+    amxc_var_add_key(uint32_t, ret, "ForceRenew", dhcp_stat_get_counter(DHCLIENT_CNT_NO_RECV_FORCERENEW));
+    amxc_var_add_key(uint32_t, ret, "OtherMessageTypes", dhcp_stat_get_counter(DHCLIENT_CNT_NO_RECV_OTHER));
+    amxc_var_add_key(uint32_t, ret, "Offer", dhcp_stat_get_counter(DHCLIENT_CNT_NO_RECV_OFFER));
+    amxc_var_add_key(uint32_t, ret, "ACK", dhcp_stat_get_counter(DHCLIENT_CNT_NO_RECV_ACK));
+    amxc_var_add_key(uint32_t, ret, "NAK", dhcp_stat_get_counter(DHCLIENT_CNT_NO_RECV_NAK));
+    amxc_var_add_key(uint32_t, ret, "FailedPackets", dhcp_stat_get_counter(DHCLIENT_CNT_NO_SENT_FAILURE));
+
+    return 0;
+}
+
+static int dhcpv4c_clear_statistics(UNUSED const char* function_name,
+                                    UNUSED amxc_var_t* args,
+                                    UNUSED amxc_var_t* ret) {
+    dhcp_stat_init();
+    return 0;
+}
+
 static AMXM_CONSTRUCTOR mod_dhcpv4c_start(void) {
     amxm_shared_object_t* so = amxm_so_get_current();
     amxm_module_t* mod = NULL;
@@ -264,6 +293,8 @@ static AMXM_CONSTRUCTOR mod_dhcpv4c_start(void) {
     ret |= amxm_module_add_function(mod, "user-script", dhcpv4c_user_script);
     ret |= amxm_module_add_function(mod, "raw-sock-handler", dhcpv4c_raw_sock_handler);
     ret |= amxm_module_add_function(mod, "dhcpv4c-config-update", dhcpv4c_config_update);
+    ret |= amxm_module_add_function(mod, "dhcpv4c-get-statistics", dhcpv4c_get_statistics);
+    ret |= amxm_module_add_function(mod, "dhcpv4c-clear-statistics", dhcpv4c_clear_statistics);
     init_rand();
 
     return ret;

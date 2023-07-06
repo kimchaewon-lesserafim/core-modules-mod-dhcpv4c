@@ -86,6 +86,7 @@
 #include "dhcp_txoption.h"
 #include "dhcp_dm.h"
 #include "mod_dhcpv4c.h"
+#include "dhcp_stat.h"
 
 // minimal time to wait for a reply in seconds
 #define REPLY_TIMEOUT 10
@@ -1033,19 +1034,20 @@ void dhcp_state_on_dhcp(dhcp_lease_t* lease, dhcp_packet_t* packet) {
     switch(packet->packet_type) {
     case DHCPOFFER:
         dhcp_state_on_offer(lease, packet);
-        //dhclient_stat_inc_counter(DHCLIENT_CNT_NO_RECV_OFFER);
+        dhcp_stat_inc_counter(DHCLIENT_CNT_NO_RECV_OFFER);
         break;
     case DHCPACK:
         dhcp_state_on_ack(lease, packet);
-        //dhclient_stat_inc_counter(DHCLIENT_CNT_NO_RECV_ACK);
+        dhcp_stat_inc_counter(DHCLIENT_CNT_NO_RECV_ACK);
         break;
     case DHCPNAK:
         dhcp_state_on_nak(lease, packet);
-        //dhclient_stat_inc_counter(DHCLIENT_CNT_NO_RECV_NAK);
+        dhcp_stat_inc_counter(DHCLIENT_CNT_NO_RECV_NAK);
+
         break;
     case DHCPFORCERENEW:
         dhcp_state_on_force_renew(lease, packet);
-        //dhclient_stat_inc_counter(DHCLIENT_CNT_NO_RECV_FORCERENEW);
+        dhcp_stat_inc_counter(DHCLIENT_CNT_NO_RECV_FORCERENEW);
         break;
     default:
         break;     // ignore all the rest

@@ -78,6 +78,7 @@
 #include "dhcp_util.h"
 #include "dhcp_txoption.h"
 #include "mod_dhcpv4c.h"
+#include "dhcp_stat.h"
 
 #define MAX_SECS 65535
 
@@ -614,8 +615,8 @@ void dhcp_packet_send(dhcp_lease_t* lease, dhcp_msg_type_t msgtype) {
 
     // make packet
     if(dhcp_packet_make(lease, msgtype, &packet) != 0) {
-        SAH_TRACEZ_WARNING(ME, "Make packet failed, return");
-//        dhclient_stat_inc_counter(DHCLIENT_CNT_NO_SENT_FAILURE);
+        SAH_TRACEZ_ERROR(ME, "Make packet failed, return");
+        dhcp_stat_inc_counter(DHCLIENT_CNT_NO_SENT_FAILURE);
         goto exit;
     }
 
@@ -633,40 +634,37 @@ void dhcp_packet_send(dhcp_lease_t* lease, dhcp_msg_type_t msgtype) {
         memset(packet.sll_addr, 0, CHADDR_LEN);
         packet.ifindex = 0;
     }
-    (void) ret; // Satisfy compiler, it complains about ret not being used
-// counters need to be ported later
-#if 0
     if(ret != 0) {
         // increase counter
         switch(msgtype) {
         case DHCPDISCOVER:
             SAH_TRACEZ_WARNING(ME, "[%s] Broadcast DISCOVER.", lease->id);
-            dhclient_stat_inc_counter(DHCLIENT_CNT_NO_SENT_DISCOVER);
+            dhcp_stat_inc_counter(DHCLIENT_CNT_NO_SENT_DISCOVER);
             break;
 
         case DHCPREQUEST:
             SAH_TRACEZ_WARNING(ME, "[%s] Intf[%s] REQUEST %u.%u.%u.%u from %u.%u.%u.%u [%s]", lease->id,
-                               lease->ifname, DHCC_IP_QUAD(lease->ip_addr), DHCC_IP_QUAD(lease->server_ip),
+                               lease->ifname, DHCP_IP_QUAD(lease->ip_addr), DHCP_IP_QUAD(lease->server_ip),
                                (packet.other.sin_addr.s_addr == (unsigned int) -1) ? "broadcast" : "unicast");
-            dhclient_stat_inc_counter(DHCLIENT_CNT_NO_SENT_REQUEST);
+            dhcp_stat_inc_counter(DHCLIENT_CNT_NO_SENT_REQUEST);
             break;
 
         case DHCPDECLINE:
             SAH_TRACEZ_WARNING(ME, "Intf[%s] declines %u.%u.%u.%u to server %u.%u.%u.%u.",
-                               lease->ifname, DHCC_IP_QUAD(lease->ip_addr), DHCC_IP_QUAD(lease->server_ip));
-            dhclient_stat_inc_counter(DHCLIENT_CNT_NO_SENT_DECLINE);
+                               lease->ifname, DHCP_IP_QUAD(lease->ip_addr), DHCP_IP_QUAD(lease->server_ip));
+            dhcp_stat_inc_counter(DHCLIENT_CNT_NO_SENT_DECLINE);
             break;
 
         case DHCPRELEASE:
             SAH_TRACEZ_WARNING(ME, "Intf[%s] releases %u.%u.%u.%u to server %u.%u.%u.%u.",
-                               lease->ifname, DHCC_IP_QUAD(lease->ip_addr), DHCC_IP_QUAD(lease->server_ip));
-            dhclient_stat_inc_counter(DHCLIENT_CNT_NO_SENT_RELEASE);
+                               lease->ifname, DHCP_IP_QUAD(lease->ip_addr), DHCP_IP_QUAD(lease->server_ip));
+            dhcp_stat_inc_counter(DHCLIENT_CNT_NO_SENT_RELEASE);
             break;
 
         case DHCPINFORM:
             SAH_TRACEZ_WARNING(ME, "Intf[%s] informs about %u.%u.%u.%u to %u.%u.%u.%u.",
-                               lease->ifname, DHCC_IP_QUAD(lease->ip_addr), DHCC_IP_QUAD(packet.other.sin_addr.s_addr));
-            dhclient_stat_inc_counter(DHCLIENT_CNT_NO_SENT_INFORM);
+                               lease->ifname, DHCP_IP_QUAD(lease->ip_addr), DHCP_IP_QUAD(packet.other.sin_addr.s_addr));
+            dhcp_stat_inc_counter(DHCLIENT_CNT_NO_SENT_INFORM);
             break;
 
         default:
@@ -674,9 +672,8 @@ void dhcp_packet_send(dhcp_lease_t* lease, dhcp_msg_type_t msgtype) {
         }
     } else {
         SAH_TRACEZ_ERROR(ME, "[%s], Failed to transmit DHCP msg", lease->id);
-        dhclient_stat_inc_counter(DHCLIENT_CNT_NO_SENT_FAILURE);
+        dhcp_stat_inc_counter(DHCLIENT_CNT_NO_SENT_FAILURE);
     }
-#endif
 
 exit:
     return;

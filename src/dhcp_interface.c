@@ -78,6 +78,7 @@
 #include "dhcp_packet.h"
 #include "dhcp_state.h"
 #include "mod_dhcpv4c.h"
+#include "dhcp_stat.h"
 
 static amxc_llist_t interfaces;
 
@@ -275,6 +276,10 @@ void dhcp_interface_dhcp_raw_read_handler(amxc_var_t* data) {
                         "Received mac address length (%hu) > %d", packet.sll_halen, ADDR_MAC_LEN);
         memcpy(lease->server_lladdr, packet.sll_addr, packet.sll_halen);
         dhcp_state_on_dhcp(lease, &packet);
+    }
+    if((packet.other.sin_family == AF_INET) && ((packet.packet_size < DHCP_MIN_SIZE) || (packet.raw.opcode != BOOTREQUEST))) {
+        /* don't count BOOTREQUEST packets as corrupt packets */
+        dhcp_stat_inc_counter(DHCLIENT_CNT_NO_CORRUPT);
     }
 
 exit:
