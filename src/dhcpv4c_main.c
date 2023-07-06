@@ -199,9 +199,27 @@ static int dummy_func(UNUSED const char* function_name,
 }
 
 static int dhcpv4c_renew(UNUSED const char* function_name,
-                         UNUSED amxc_var_t* args,
+                         amxc_var_t* args,
                          UNUSED amxc_var_t* ret) {
-    return 0;
+
+    dhcp_interface_t* intf = NULL;
+    const char* intf_name = amxc_var_constcast(cstring_t, args);
+    int rv = -1;
+
+    // Find iface by Ifname
+    intf = dhcp_interface_find(intf_name);
+    when_null_trace(intf, exit, ERROR, "No dhcp interface found");
+    when_null_trace(intf->lease, exit, ERROR, "No dhcp lease found");
+
+    if(intf->lease->state == dhcp_client_state_bound) {
+        intf->lease->renew_time.tv_sec = 0;
+        intf->lease->renew_time.tv_usec = 500;
+        set_timer(intf->lease->renew_timer, &intf->lease->renew_time);
+    }
+    rv = 0;
+
+exit:
+    return rv;
 }
 
 static int dhcpv4c_release(UNUSED const char* function_name,
