@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.13.0 - 2023-07-06(10:04:20 +0000)
+
+### New
+
+- [TR181-DHCPv4Client] Implement the dhcpv4c-renew amxm call in mod-dhcpv4c
+
 ## Release v0.12.0 - 2023-07-06(08:08:48 +0000)
 
 ### New
