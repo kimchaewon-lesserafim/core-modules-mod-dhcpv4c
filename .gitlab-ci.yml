@@ -1,6 +1,6 @@
 variables:
-  BUILD_DEPS: libamxc libamxp libamxd libamxm libamxj sah-lib-sahtrace-dev libdhcpoptions
-  TEST_DEPS: libamxj
+  PC_PACKAGE_DEPS: libamxc libamxp libamxd libamxm libamxj sah-lib-sahtrace-dev libdhcpoptions # These dependencies are needed for creating debian packages.
+  PC_DOC_CHECK: "on"
   BUILD_TARGET: mod-dhcpv4c
 
 include:
