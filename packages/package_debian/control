@@ -1,9 +1,9 @@
-Source: my-new-component
+Source: mod-dhcpv4c
 Section: devel
 Priority: optional
 Maintainer: peter.deherdt <peter.deherdt01@gmail.com>
 
-Package: my-new-component
+Package: mod-dhcpv4c
 Architecture: amd64
 Depends: ${shlibs:Depends}
 Description: C based data containers
