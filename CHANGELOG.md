@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.13.2 - 2023-08-17(14:12:07 +0000)
+
+### Other
+
+- - [TR181-DHCPv4Client] Create unit tests for the mod-dhcpv4c backend
+
 ## Release v0.13.1 - 2023-08-03(13:43:42 +0000)
 
 ## Release v0.13.0 - 2023-07-06(10:04:20 +0000)
