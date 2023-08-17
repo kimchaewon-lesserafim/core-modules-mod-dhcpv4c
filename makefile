@@ -24,6 +24,7 @@ all:
 
 clean:
 	$(MAKE) -C src clean
+	$(MAKE) -C test clean
 
 install: all
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/object/mod-dhcpv4c.so $(DEST)/usr/lib/amx/tr181-dhcpv4client/modules/mod-dhcpv4c.so
@@ -37,4 +38,8 @@ package: all
 changelog:
 	$(call create_changelog)
 
-.PHONY: all clean changelog install package
+test:
+	$(MAKE) -C test run
+	$(MAKE) -C test coverage
+
+.PHONY: all clean changelog install package test

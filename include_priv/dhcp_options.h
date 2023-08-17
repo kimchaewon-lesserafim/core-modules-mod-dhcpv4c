@@ -349,17 +349,6 @@ int write_optionraw(dhcp_packet_p packet,
                     unsigned char option_type,
                     const unsigned char* buf,
                     unsigned long buf_len);
-unsigned char* get_suboption_ptr(unsigned char* option_value_ptr,
-                                 unsigned char len,
-                                 unsigned char suboption_type);
-bool option_value_is_encap(unsigned char option_code,
-                           unsigned char* option_value_ptr,
-                           unsigned char len,
-                           unsigned char* suboption_type_len);
-bool suboption_value_is_encap(unsigned char option_code,
-                              unsigned char* option_value_ptr,
-                              unsigned char len,
-                              unsigned char* suboption_type_len);
 
 // authentication option related functions
 int check_configuration_token(const char* token, struct authentication_info* info);

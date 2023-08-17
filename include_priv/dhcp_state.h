@@ -73,6 +73,5 @@ void dhcp_state_on_timeout_rebind(dhcp_lease_t* lease);
 void dhcp_state_start(dhcp_lease_t* lease);
 void dhcp_state_stop(dhcp_lease_t* lease);
 void dhcp_state_release(dhcp_lease_t* lease);
-void dhcp_state_decline(dhcp_lease_t* lease);
 
 #endif // __DHCP_STATE_H__

@@ -92,7 +92,6 @@ static bool option_length_is_min(const unsigned char* value, const unsigned char
 static bool option_length_encap(const unsigned char* value, const unsigned char len, const common_option_t* option);
 static bool option_length_rt_encap(const unsigned char* value, const unsigned char len, const common_option_t* option);
 static bool option_length_sip_serv(const unsigned char* value, const unsigned char len, const common_option_t* option);
-static bool option_value_check_encap(unsigned char code_len, unsigned char* value_ptr, unsigned char value_len);
 
 static const unsigned char MAGIC_COOKIE[4] = { 0x63, 0x82, 0x53, 0x63 };
 
@@ -506,18 +505,6 @@ static bool option_length_sip_serv(const unsigned char* value,
     }
 }
 
-static bool option_value_check_encap(unsigned char code_len,
-                                     unsigned char* value_ptr,
-                                     unsigned char value_len) {
-    unsigned int len = 0;
-
-    while(len < value_len) {
-        len += code_len;
-        len += value_ptr[len] + 1;
-    }
-    return len == value_len;
-}
-
 // Return option description structure
 const common_option_t* option_get(unsigned char option_code) {
     const common_option_t* ptr = dhcp_options;
@@ -764,63 +751,6 @@ int write_optionraw(dhcp_packet_p packet,
 
 exit:
     return ret;
-}
-
-unsigned char* get_suboption_ptr(unsigned char* option_value_ptr,
-                                 unsigned char len,
-                                 unsigned char suboption_type) {
-    unsigned char* suboption_ptr = NULL;
-    when_null_trace(option_value_ptr, exit, ERROR, "option_value_ptr is NULL");
-
-    suboption_ptr = option_value_ptr;
-
-    while(suboption_ptr < option_value_ptr + len) {
-        when_true(suboption_ptr[0] == suboption_type, exit);
-
-        suboption_ptr += suboption_ptr[1] + 2;
-    }
-
-exit:
-    return suboption_ptr;
-}
-
-bool option_value_is_encap(unsigned char option_code,
-                           unsigned char* option_value_ptr,
-                           unsigned char len,
-                           unsigned char* suboption_type_len) {
-    bool value_is_encap = false;
-    when_null_trace(option_value_ptr, exit, ERROR, "option_value_ptr is NULL");
-    when_null_trace(suboption_type_len, exit, ERROR, "suboption_type_len is NULL");
-
-    if(option_enterprise_allowed(option_code)) {
-        *suboption_type_len = 4;
-        value_is_encap = option_value_check_encap(*suboption_type_len, option_value_ptr, len);
-    }
-
-    if(!value_is_encap && option_suboption_allowed(option_code)) {
-        *suboption_type_len = 1;
-        value_is_encap = option_value_check_encap(*suboption_type_len, option_value_ptr, len);
-    }
-
-exit:
-    return value_is_encap;
-}
-
-bool suboption_value_is_encap(unsigned char option_code,
-                              unsigned char* option_value_ptr,
-                              unsigned char len,
-                              unsigned char* suboption_type_len) {
-    bool value_is_encap = false;
-    when_null_trace(option_value_ptr, exit, ERROR, "option_value_ptr is NULL");
-    when_null_trace(suboption_type_len, exit, ERROR, "suboption_type_len is NULL");
-
-    if(option_suboption_allowed(option_code)) {
-        *suboption_type_len = 1;
-        value_is_encap = option_value_check_encap(*suboption_type_len, option_value_ptr, len);
-    }
-
-exit:
-    return value_is_encap;
 }
 
 int check_configuration_token(const char* token, struct authentication_info* info) {

@@ -384,6 +384,7 @@ int sys_recv_dhcp_packet_raw(int s, dhcp_packet_t* packet, unsigned char bootp_o
     } else {
         packet->packet_size = packet_size;
     }
+
     memcpy(&packet->raw, buff + UDPHDR_LEN + (iphdr_len * 4), packet->packet_size);
 
     // copy mac address, that's why we do this raw socket magic
@@ -407,7 +408,6 @@ int sys_recv_dhcp_packet_raw(int s, dhcp_packet_t* packet, unsigned char bootp_o
     if(packet->options_valid && (packet->dhcp_option[TAG_DHCP_MSG_TYPE].len == 1)) {
         packet->packet_type = (dhcp_msg_type_t) *(packet->dhcp_option[TAG_DHCP_MSG_TYPE].value_ptr);
     }
-
     ret = 0;
 
 out:

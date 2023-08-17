@@ -319,22 +319,20 @@ exit:
 
 void dhcp_lease_addr_update(dhcp_lease_t* lease, uint32_t ip_addr, uint32_t netmask) {
     struct in_addr addr;
-    const char* str = NULL;
+    (void) addr; // use it on sah trace not compiled in
 
     when_null_trace(lease, exit, ERROR, "Lease is NULL");
 
     if(lease->ip_addr != ip_addr) {
         lease->ip_addr = ip_addr;
         addr.s_addr = ip_addr;
-        str = inet_ntoa(addr);
-        SAH_TRACEZ_INFO(ME, "[%s] Set IP Address[%s]", lease->id, str);
+        SAH_TRACEZ_INFO(ME, "[%s] Set IP Address[%s]", lease->id, inet_ntoa(addr));
     }
 
     if(lease->netmask != netmask) {
         lease->netmask = netmask;
         addr.s_addr = netmask;
-        str = inet_ntoa(addr);
-        SAH_TRACEZ_INFO(ME, "[%s] Set subnet mask[%s]", lease->id, str);
+        SAH_TRACEZ_INFO(ME, "[%s] Set subnet mask[%s]", lease->id, inet_ntoa(addr));
     }
 
 exit:

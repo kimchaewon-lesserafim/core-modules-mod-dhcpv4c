@@ -231,6 +231,7 @@ void dhcp_interface_dhcp_raw_socket_stop(dhcp_interface_t* intf) {
     }
 
     int ret = close(intf->dhcp_raw_sock);
+    (void) ret; // use it on sah trace not compiled in
     when_true_trace(ret < 0, exit, ERROR, "Closing raw socket failed: %s", strerror(errno));
     intf->dhcp_raw_sock = -1;
 

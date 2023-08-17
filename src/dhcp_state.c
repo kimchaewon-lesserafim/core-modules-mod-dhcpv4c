@@ -1439,15 +1439,3 @@ void dhcp_state_release(dhcp_lease_t* lease) {
     dhcp_state_stop(lease);
     dhcp_error_update(lease, DHCLIENT_ERR_LOCAL_RELEASE);
 }
-
-// Send a DECLINE message for the specified lease
-void dhcp_state_decline(dhcp_lease_t* lease) {
-    if((lease->state != dhcp_client_state_bound) && (lease->state != dhcp_client_state_renewing)) {
-        return;
-    }
-
-    dhcp_packet_send(lease, DHCPDECLINE);
-
-    // Cleanup the data (inclusive IP stack and req IP option) associated with the lease
-    dhcp_state_cleanup_data(lease, true);
-}

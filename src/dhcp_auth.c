@@ -103,6 +103,7 @@ int dhcp_check_authinfo(dhcp_lease_t* lease, dhcp_packet_t* packet, bool mandato
             SAH_TRACEZ_WARNING(ME, "Authentication: Replay detection error");
         } else {
             unsigned char* rd = (unsigned char*) &lease->replay_detection;
+            (void) rd; // use it when sah trace is not compiled in
             memcpy((char*) &lease->replay_detection, (char*) &(info->replay_detection), sizeof(lease->replay_detection));
             SAH_TRACE_INFO("[%02X][%02X][%02X][%02X][%02X][%02X][%02X][%02X]",
                            rd[0], rd[1], rd[2], rd[3], rd[4], rd[5], rd[6], rd[7]);
