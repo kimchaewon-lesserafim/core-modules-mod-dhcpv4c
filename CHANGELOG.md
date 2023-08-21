@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.13.3 - 2023-08-21(14:56:34 +0000)
+
+### Fixes
+
+- [PrplOS][CI][MxL][mod-dhcpv4c] No wan dhcpv4 on CDRouter tests
+
 ## Release v0.13.2 - 2023-08-17(14:12:07 +0000)
 
 ### Other
