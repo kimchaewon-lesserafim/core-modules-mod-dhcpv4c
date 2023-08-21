@@ -144,3 +144,38 @@ void test_check_release_on_reboot(UNUSED void** state) {
     assert_int_equal(intf->lease->release_reboot_done, 1);
     assert_int_equal(start_stop_client(false, INTF_NAME), 0);
 }
+
+void test_check_client_on_reboot(UNUSED void** state) {
+    dhcp_interface_t* intf = NULL;
+    unsigned long int nbre_discover_sended = 0;
+
+    assert_int_equal(start_stop_client(true, INTF_NAME), 0);
+    amxut_bus_handle_events();
+    intf = dhcp_interface_find(INTF_NAME);
+    assert_int_equal(intf->lease->state, dhcp_client_state_init);
+
+    intf->lease->flags.flag_inform = 0;
+    intf->lease->first_run = 0;
+    dhcp_state_start(intf->lease);
+    assert_int_equal(intf->lease->state, dhcp_client_state_init);
+
+    intf->lease->state = dhcp_client_state_init_reboot;
+    dhcp_state_on_timeout(intf->lease);
+    amxut_bus_handle_events();
+    assert_int_equal(intf->lease->state, dhcp_client_state_rebooting);
+
+    intf->lease->nr_tries = 1;
+    dhcp_state_on_timeout(intf->lease);
+    amxut_timer_go_to_future_ms(12000);
+    amxut_bus_handle_events();
+    dhcp_state_on_timeout(intf->lease);
+    assert_int_equal(intf->lease->state, dhcp_client_state_init);
+    dhcp_state_on_timeout(intf->lease);
+    assert_int_equal(intf->lease->state, dhcp_client_state_selecting);
+
+    nbre_discover_sended = dhcp_stat_get_counter(DHCLIENT_CNT_NO_SENT_DISCOVER);
+    dhcp_state_on_timeout(intf->lease);
+    assert_int_equal(nbre_discover_sended + 1, dhcp_stat_get_counter(DHCLIENT_CNT_NO_SENT_DISCOVER));
+
+    assert_int_equal(start_stop_client(false, INTF_NAME), 0);
+}

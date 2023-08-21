@@ -1193,6 +1193,7 @@ void dhcp_state_on_timeout(dhcp_lease_t* lease) {
                 lease->timeout.tv_sec = REPLY_TIMEOUT;
                 now.tv_sec += REPLY_TIMEOUT;
                 randomize_time(&now, &(lease->deadline));
+                dhcp_state_set_timeout(lease, &(lease->deadline), 1);
             } else {
                 dhcp_state_set_timeout(lease, 0, 0);
             }
@@ -1396,8 +1397,8 @@ void dhcp_state_start(dhcp_lease_t* lease) {
 
     if(lease->flags.flag_inform == 0) {
         uint32_t ip_addr = 0;
-
-        if(lease->first_run == 0) {
+        amxc_var_t* req_ip = option_list_find_tag(&lease->sent_options, TAG_REQ_IP);
+        if((lease->first_run == 0) && (req_ip != NULL)) {
             dhcp_lease_addr_update(lease, ip_addr, lease->netmask);
             dhcp_state_goto_init_reboot(lease);
         } else {

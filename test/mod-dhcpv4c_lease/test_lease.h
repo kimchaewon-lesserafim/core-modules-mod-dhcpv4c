@@ -70,5 +70,6 @@ int test_setup(void** state);
 int test_teardown(void** state);
 void test_check_leases(void** state);
 void test_check_release_on_reboot(void** state);
+void test_check_client_on_reboot(void** state);
 
 #endif
