@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.13.4 - 2023-08-24(10:16:18 +0000)
+
+### Fixes
+
+- [mod-dhcpv4c] No socket found trace always printed
+
 ## Release v0.13.3 - 2023-08-21(14:56:34 +0000)
 
 ### Fixes

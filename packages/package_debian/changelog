@@ -1,3 +1,9 @@
+mod-dhcpv4c (0.13.4) unstable; urgency=medium
+
+  * [mod-dhcpv4c] No socket found trace always printed
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 24 Aug 2023 10:16:18 +0000
+
 mod-dhcpv4c (0.13.3) unstable; urgency=medium
 
   * [PrplOS][CI][MxL][mod-dhcpv4c] No wan dhcpv4 on CDRouter tests
