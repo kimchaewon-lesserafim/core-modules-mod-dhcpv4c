@@ -1,3 +1,9 @@
+mod-dhcpv4c (0.13.5) unstable; urgency=medium
+
+  * Issue: HOP-4456 [TR181-DHCPv4Client] Do not add option 50 twice to packets
+
+ -- SAH bot <sahbot@softathome.com>  Sun, 19 Nov 2023 12:25:33 +0000
+
 mod-dhcpv4c (0.13.4) unstable; urgency=medium
 
   * Issue: HOP-4114 [mod-dhcpv4c] No socket found trace always printed

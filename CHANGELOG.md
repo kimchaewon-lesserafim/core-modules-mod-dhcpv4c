@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.13.5 - 2023-11-19(12:25:32 +0000)
+
+### Fixes
+
+- [TR181-DHCPv4Client] Do not add option 50 twice to packets
+
 ## Release v0.13.4 - 2023-08-24(10:16:18 +0000)
 
 ### Fixes
