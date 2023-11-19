@@ -227,7 +227,7 @@ static int dhcp_packet_tx_options(dhcp_lease_t* lease,
         case DHCPDISCOVER:
         case DHCPINFORM:
         case DHCPREQUEST:
-            if((tag != TAG_REQ_IP) || (tag != TAG_IP_LEASE_TIME)) {
+            if((tag != TAG_REQ_IP) && (tag != TAG_IP_LEASE_TIME)) {
                 SAH_TRACEZ_INFO(ME, "Add Tx Option[%u]", tag);
                 txoption_write_option(packet, poption, var);
             }

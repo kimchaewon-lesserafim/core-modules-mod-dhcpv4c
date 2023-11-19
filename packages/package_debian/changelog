@@ -1,18 +1,18 @@
 mod-dhcpv4c (0.13.4) unstable; urgency=medium
 
-  * [mod-dhcpv4c] No socket found trace always printed
+  * Issue: HOP-4114 [mod-dhcpv4c] No socket found trace always printed
 
  -- SAH bot <sahbot@softathome.com>  Thu, 24 Aug 2023 10:16:18 +0000
 
 mod-dhcpv4c (0.13.3) unstable; urgency=medium
 
-  * [PrplOS][CI][MxL][mod-dhcpv4c] No wan dhcpv4 on CDRouter tests
+  * Issue: HOP-4112 [PrplOS][CI][MxL][mod-dhcpv4c] No wan dhcpv4 on CDRouter tests
 
  -- SAH bot <sahbot@softathome.com>  Mon, 21 Aug 2023 14:56:35 +0000
 
 mod-dhcpv4c (0.13.2) unstable; urgency=medium
 
-  * - [TR181-DHCPv4Client] Create unit tests for the mod-dhcpv4c backend
+  * Issue: HOP-3436 - [TR181-DHCPv4Client] Create unit tests for the mod-dhcpv4c backend
 
  -- SAH bot <sahbot@softathome.com>  Thu, 17 Aug 2023 14:12:08 +0000
 
@@ -23,129 +23,129 @@ mod-dhcpv4c (0.13.1) unstable; urgency=medium
 
 mod-dhcpv4c (0.13.0) unstable; urgency=medium
 
-  * [TR181-DHCPv4Client] Implement the dhcpv4c-renew amxm call in mod-dhcpv4c
+  * Issue: HOP-3845 [TR181-DHCPv4Client] Implement the dhcpv4c-renew amxm call in mod-dhcpv4c
 
  -- SAH bot <sahbot@softathome.com>  Thu, 06 Jul 2023 10:04:20 +0000
 
 mod-dhcpv4c (0.12.0) unstable; urgency=medium
 
-  * [TR181-DHCPv4Client] Implement statistics for mod-dhcpv4c
+  * Issue: HOP-3454 [TR181-DHCPv4Client] Implement statistics for mod-dhcpv4c
 
  -- SAH bot <sahbot@softathome.com>  Thu, 06 Jul 2023 08:08:48 +0000
 
 mod-dhcpv4c (0.11.1) unstable; urgency=medium
 
-  * Fix release after reboot for consecutive reboots
+  * Issue: HOP-3505 Fix release after reboot for consecutive reboots
 
  -- SAH bot <sahbot@softathome.com>  Wed, 28 Jun 2023 08:25:13 +0000
 
 mod-dhcpv4c (0.11.0) unstable; urgency=medium
 
-  * Implement updating of socket dscp and priority values
-  *  [TR181-DHCPv4Client] It must be possible to configure broadcast/unicast mode
+  * Issue: HOP-3512 Implement updating of socket dscp and priority values
+  * Issue: HOP-3515  [TR181-DHCPv4Client] It must be possible to configure broadcast/unicast mode
 
  -- SAH bot <sahbot@softathome.com>  Tue, 27 Jun 2023 12:51:06 +0000
 
 mod-dhcpv4c (0.10.0) unstable; urgency=medium
 
-  * Send release after reboot if necessary
+  * Issue: HOP-3505 Send release after reboot if necessary
 
  -- SAH bot <sahbot@softathome.com>  Tue, 13 Jun 2023 11:28:46 +0000
 
 mod-dhcpv4c (0.9.0) unstable; urgency=medium
 
-  * Send client error information to the datamodel
+  * Issue: HOP-3664 Send client error information to the datamodel
 
  -- SAH bot <sahbot@softathome.com>  Wed, 07 Jun 2023 08:37:38 +0000
 
 mod-dhcpv4c (0.8.0) unstable; urgency=medium
 
-  * Add forcerenew support (rfc 3203)
+  * Issue: HOP-3513 Add forcerenew support (rfc 3203)
 
  -- SAH bot <sahbot@softathome.com>  Fri, 26 May 2023 09:21:29 +0000
 
 mod-dhcpv4c (0.7.0) unstable; urgency=medium
 
-  * Implement authentication (rfc 3118)
+  * Issue: HOP-3506 Implement authentication (rfc 3118)
 
  -- SAH bot <sahbot@softathome.com>  Thu, 25 May 2023 16:37:23 +0000
 
 mod-dhcpv4c (0.6.2) unstable; urgency=medium
 
-  * Do not accept offers where xid does not match
+  * Issue: HOP-3484 Do not accept offers where xid does not match
 
  -- SAH bot <sahbot@softathome.com>  Fri, 12 May 2023 14:08:55 +0000
 
 mod-dhcpv4c (0.6.1) unstable; urgency=medium
 
-  * Update requested options instead of setting them once
+  * Issue: HOP-3446 Update requested options instead of setting them once
 
  -- SAH bot <sahbot@softathome.com>  Fri, 12 May 2023 10:26:09 +0000
 
 mod-dhcpv4c (0.6.0) unstable; urgency=medium
 
-  * Set max msg size (option 57) when starting dhcp
+  * Issue: HOP-3444 Set max msg size (option 57) when starting dhcp
 
  -- SAH bot <sahbot@softathome.com>  Thu, 11 May 2023 12:44:38 +0000
 
 mod-dhcpv4c (0.5.1) unstable; urgency=medium
 
-  * Go to init state after receiving NAK
+  * Issue: HOP-3443 Go to init state after receiving NAK
 
  -- SAH bot <sahbot@softathome.com>  Wed, 10 May 2023 07:57:01 +0000
 
 mod-dhcpv4c (0.5.0) unstable; urgency=medium
 
-  * Add retransmission configuration
+  * Issue: HOP-2951 Add retransmission configuration
 
  -- SAH bot <sahbot@softathome.com>  Fri, 05 May 2023 11:37:05 +0000
 
 mod-dhcpv4c (0.4.3) unstable; urgency=medium
 
-  * Reuse requested IP tx option if it was not cleaned explicitly
+  * Issue: HOP-2951 Reuse requested IP tx option if it was not cleaned explicitly
 
  -- SAH bot <sahbot@softathome.com>  Thu, 04 May 2023 14:05:27 +0000
 
 mod-dhcpv4c (0.4.2) unstable; urgency=medium
 
-  * Do not set empty tx options
-  * Store interface path and use it as identifier
+  * Issue: HOP-2951 Do not set empty tx options
+  * Issue: HOP-2951 Store interface path and use it as identifier
 
  -- SAH bot <sahbot@softathome.com>  Thu, 04 May 2023 10:01:11 +0000
 
 mod-dhcpv4c (0.4.1) unstable; urgency=medium
 
-  * Compare ifindex before reusing existing lease
+  * Issue: HOP-2951 Compare ifindex before reusing existing lease
 
  -- SAH bot <sahbot@softathome.com>  Thu, 20 Apr 2023 08:57:04 +0000
 
 mod-dhcpv4c (0.4.0) unstable; urgency=medium
 
-  * Enable renew and rebind timers
+  * Issue: HOP-2951 Enable renew and rebind timers
 
  -- SAH bot <sahbot@softathome.com>  Tue, 18 Apr 2023 13:20:31 +0000
 
 mod-dhcpv4c (0.3.0) unstable; urgency=medium
 
-  * Implement basic DHCP DORA cycle
+  * Issue: HOP-2951 Implement basic DHCP DORA cycle
 
  -- SAH bot <sahbot@softathome.com>  Tue, 04 Apr 2023 11:00:28 +0000
 
 mod-dhcpv4c (0.2.1) unstable; urgency=medium
 
-  * Port the existing packet & options lib to amx
+  * Issue: HOP-2951 Port the existing packet & options lib to amx
 
  -- SAH bot <sahbot@softathome.com>  Tue, 07 Mar 2023 10:38:18 +0000
 
 mod-dhcpv4c (0.2.0) unstable; urgency=medium
 
-  * Port the existing packet & options lib to amx
+  * Issue: HOP-2951 Port the existing packet & options lib to amx
 
  -- SAH bot <sahbot@softathome.com>  Tue, 07 Mar 2023 10:03:22 +0000
 
 mod-dhcpv4c (0.1.0) unstable; urgency=medium
 
-  * Initial module code
+  * Issue: HOP-2951 Initial module code
 
  -- SAH bot <sahbot@softathome.com>  Thu, 23 Feb 2023 11:55:00 +0000
 
