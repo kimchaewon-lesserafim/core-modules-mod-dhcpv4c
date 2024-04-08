@@ -223,9 +223,26 @@ exit:
 }
 
 static int dhcpv4c_release(UNUSED const char* function_name,
-                           UNUSED amxc_var_t* args,
+                           amxc_var_t* args,
                            UNUSED amxc_var_t* ret) {
-    return 0;
+    int rv = -1;
+    dhcp_interface_t* intf = NULL;
+    const char* intf_name = NULL;
+
+    when_null_trace(args, exit, ERROR, "No data given for release");
+
+    intf_name = GET_CHAR(args, NULL);
+    when_str_empty_trace(intf_name, exit, ERROR, "No interface name given");
+
+    intf = dhcp_interface_find(intf_name);
+    when_null_trace(intf, exit, ERROR, "No interface found to release");
+
+    dhcp_state_release(intf->lease);
+
+    dhcp_state_start(intf->lease);
+    rv = 0;
+exit:
+    return rv;
 }
 
 static int dhcpv4c_user_script(UNUSED const char* function_name,

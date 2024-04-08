@@ -69,6 +69,7 @@
 int test_setup(void** state);
 int test_teardown(void** state);
 void test_renew(void** state);
+void test_release(void** state);
 void test_raw_sock_handler(void** state);
 
 

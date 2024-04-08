@@ -170,6 +170,15 @@ void test_renew(UNUSED void** state) {
     assert_int_equal(intf->lease->state, dhcp_client_state_rebinding);
 }
 
+void test_release(UNUSED void** state) {
+    dhcp_interface_t* intf = NULL;
+    intf = dhcp_interface_find(INTF_NAME);
+    intf->lease->state = dhcp_client_state_bound;
+    assert_int_equal(dhcpv4c_mod_renew_release(false), 0);
+    amxut_bus_handle_events();
+    assert_int_equal(intf->lease->state, dhcp_client_state_init);
+}
+
 void test_raw_sock_handler(UNUSED void** state) {
     amxc_var_t data;
     amxc_var_t ret;
