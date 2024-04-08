@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.13.6 - 2024-04-08(14:36:42 +0000)
+
+### Fixes
+
+- [DHCPv4Client] [API] Provide a Renew and Release Implementation
+
 ## Release v0.13.5 - 2023-11-19(12:25:32 +0000)
 
 ### Fixes

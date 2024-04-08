@@ -1,3 +1,9 @@
+mod-dhcpv4c (0.13.6) unstable; urgency=medium
+
+  * [DHCPv4Client] [API] Provide a Renew and Release Implementation
+
+ -- SAH bot <sahbot@softathome.com>  Mon, 08 Apr 2024 14:36:43 +0000
+
 mod-dhcpv4c (0.13.5) unstable; urgency=medium
 
   * [TR181-DHCPv4Client] Do not add option 50 twice to packets
