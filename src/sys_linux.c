@@ -311,6 +311,7 @@ static int sys_recv_checksum(struct iphdr* iphdr, struct udphdr* udph) {
 #endif
 
     when_true_trace(packet_csum == 0, exit, NOTICE, "Checksum is 0, ignore it");
+    when_true_trace(ntohs(psh.len) < sizeof(struct udphdr), exit, ERROR, "Malformed UDP packet");
 
 #ifdef __FAVOR_BSD
     udph->uh_sum = htons(0);
@@ -368,7 +369,7 @@ int sys_recv_dhcp_packet_raw(int s, dhcp_packet_t* packet, unsigned char bootp_o
     when_true_trace(n == 0, out, WARNING, "Recvfrom perfomed an orderly shutdown");
 
     iphdr = (struct iphdr*) buff;
-    udph = (struct udphdr*) (buff + sizeof(struct iphdr));
+    udph = (struct udphdr*) (buff + iphdr->ihl * 4);
     iphdr_len = iphdr->ihl;
     SAH_TRACEZ_INFO(ME, "Received packet size[%d], ip header len[%d]", n, iphdr_len);
 
