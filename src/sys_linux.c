@@ -290,48 +290,40 @@ int sys_send_dhcp_packet(int s, dhcp_packet_t* packet, uint32_t local_ip) {
 
 // check the UDP checksum of a received packet, return 1(true) if ok, 0 if not.
 static int sys_recv_checksum(struct iphdr* iphdr, struct udphdr* udph) {
-    struct pheader psh;
+    struct pheader* psh;
     unsigned short packet_csum = 0;
-    int psize = 0;
+    unsigned int psize = 0;
     char* pseudogram = NULL;
     unsigned short csum = 0;
     int ret = 1;
 
-    memset(&psh, 0, sizeof(struct pheader));
-    psh.src = iphdr->saddr;
-    psh.dst = iphdr->daddr;
-    psh.placeholder = 0;
-    psh.protocol = IPPROTO_UDP;
 #ifdef __FAVOR_BSD
-    psh.len = udph->uh_ulen;
+    psize = sizeof(struct pheader) + ntohs(udph->uh_ulen);
     packet_csum = ntohs(udph->uh_sum);
+    udph->uh_sum = htons(0);
 #else
-    psh.len = udph->len;
+    psize = sizeof(struct pheader) + ntohs(udph->len);
     packet_csum = ntohs(udph->check);
+    udph->check = htons(0);
 #endif
 
     when_true_trace(packet_csum == 0, exit, NOTICE, "Checksum is 0, ignore it");
-    when_true_trace(ntohs(psh.len) < sizeof(struct udphdr), exit, ERROR, "Malformed UDP packet");
-
-#ifdef __FAVOR_BSD
-    udph->uh_sum = htons(0);
-    psize = sizeof(struct pheader) + ntohs(udph->uh_ulen);
-#else
-    udph->check = htons(0);
-    psize = sizeof(struct pheader) + ntohs(udph->len);
-#endif
+    when_true_trace(psize < sizeof(struct pheader) + sizeof(struct udphdr), exit, ERROR, "Malformed UDP packet");
 
     pseudogram = (char*) calloc(1, psize);
     when_null_trace(pseudogram, exit, ERROR, "Failed to allocate pseudogram");
-    memcpy(pseudogram, (char*) &psh, sizeof(struct pheader));
-
+    psh = (struct pheader*) pseudogram;
+    psh->src = iphdr->saddr;
+    psh->dst = iphdr->daddr;
+    psh->placeholder = 0;
+    psh->protocol = IPPROTO_UDP;
 #ifdef __FAVOR_BSD
-    memcpy(pseudogram + sizeof(struct pheader), (char*) udph, ntohs(udph->uh_ulen));
-    SAH_TRACEZ_INFO(ME, "Header len[%zu], (udp + data len)[%d]", sizeof(struct pheader), ntohs(udph->uh_ulen));
+    psh->len = udph->uh_ulen;
 #else
-    memcpy(pseudogram + sizeof(struct pheader), (char*) udph, ntohs(udph->len));
-    SAH_TRACEZ_INFO(ME, "Header len[%zu], (udp + data len)[%d]", sizeof(struct pheader), ntohs(udph->len));
+    psh->len = udph->len;
 #endif
+    memcpy(pseudogram + sizeof(struct pheader), (char*) udph, ntohs(psh->len));
+    SAH_TRACEZ_INFO(ME, "Header len[%zu], (udp + data len)[%d]", sizeof(struct pheader), ntohs(psh->len));
 
     csum = checksum(pseudogram, psize);
     free(pseudogram);
