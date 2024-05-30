@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.13.7 - 2024-05-30(10:57:11 +0000)
+
+### Other
+
+- [tr181-dhcpv4client] crash in sys_recv_dhcp_packet_raw -> sys_recv_checksum
+- [tr181-dhcpv4client] Crashes during test
+
 ## Release v0.13.6 - 2024-04-08(14:36:42 +0000)
 
 ### Fixes

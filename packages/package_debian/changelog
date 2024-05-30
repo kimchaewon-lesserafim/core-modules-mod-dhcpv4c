@@ -1,3 +1,10 @@
+mod-dhcpv4c (0.13.7) unstable; urgency=medium
+
+  * [tr181-dhcpv4client] crash in sys_recv_dhcp_packet_raw -> sys_recv_checksum
+  * [tr181-dhcpv4client] Crashes during test
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 30 May 2024 10:57:11 +0000
+
 mod-dhcpv4c (0.13.6) unstable; urgency=medium
 
   * [DHCPv4Client] [API] Provide a Renew and Release Implementation
