@@ -91,7 +91,6 @@ static int dhcpv4c_set_state_start(UNUSED const char* function_name,
     const char* intf_path = GET_CHAR(args, "Interface");
     int rv = -1;
     int ifindex = 0;
-    amxc_var_t* req_ip = NULL;
 
     when_str_empty_trace(intf_name, exit, ERROR, "Given interface name is empty");
     when_str_empty_trace(intf_path, exit, ERROR, "Given interface path is empty");
@@ -121,28 +120,7 @@ static int dhcpv4c_set_state_start(UNUSED const char* function_name,
     // set ReqOptions
     amxc_var_copy(&intf->lease->req_options, GET_ARG(args, "ReqOption"));
 
-    // set SentOptions
-    // First check if requested IP is present in current options
-    req_ip = option_list_find_tag(&intf->lease->sent_options, TAG_REQ_IP);
-    if(req_ip != NULL) {
-        // If yes, check if it is present in the given options
-        if(option_list_find_tag(GET_ARG(args, "SentOption"), TAG_REQ_IP) == NULL) {
-            // If not, use the new options but keep the requested IP
-            amxc_var_take_it(req_ip);
-        } else {
-            req_ip = NULL;
-        }
-    }
-    amxc_var_copy(&intf->lease->sent_options, GET_ARG(args, "SentOption"));
-    if(req_ip != NULL) {
-        amxc_var_set_index(&intf->lease->sent_options, -1, req_ip, AMXC_VAR_FLAG_DEFAULT);
-    }
-
-    // Set max msg size
-    if(option_list_find_tag(&intf->lease->sent_options, TAG_DHCP_MAX_MSG_SIZE) == NULL) {
-        dhcp_lease_set_max_msg_size(intf->lease);
-    }
-
+    dhcp_lease_set_sent_options(intf->lease, args);
     dhcp_lease_set_retransmission_params(intf->lease, args);
     dhcp_lease_set_auth_params(intf->lease, args);
     dhcp_lease_set_broadcast_flag_params(intf->lease, args);
@@ -271,6 +249,8 @@ static int dhcpv4c_config_update(UNUSED const char* function_name,
     when_null_trace(intf, exit, ERROR, "No dhcp interface found");
     when_null_trace(intf->lease, exit, ERROR, "No dhcp lease found");
 
+    amxc_var_copy(&intf->lease->req_options, GET_ARG(args, "ReqOption"));
+    dhcp_lease_set_sent_options(intf->lease, args);
     dhcp_lease_set_retransmission_params(intf->lease, args);
     dhcp_lease_set_auth_params(intf->lease, args);
     dhcp_lease_set_socket_opts(intf->lease, args);
