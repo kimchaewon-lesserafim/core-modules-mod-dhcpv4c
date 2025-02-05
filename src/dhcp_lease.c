@@ -496,3 +496,34 @@ void dhcp_lease_set_broadcast_flag_params(dhcp_lease_t* lease, amxc_var_t* param
 exit:
     return;
 }
+
+void dhcp_lease_set_sent_options(dhcp_lease_t* lease, amxc_var_t* params) {
+    amxc_var_t* req_ip = NULL;
+
+    when_null_trace(lease, exit, ERROR, "Lease is NULL");
+    when_null_trace(params, exit, ERROR, "Params is NULL");
+
+    // First check if requested IP is present in current options
+    req_ip = option_list_find_tag(&lease->sent_options, TAG_REQ_IP);
+    if(req_ip != NULL) {
+        // If yes, check if it is present in the given options
+        if(option_list_find_tag(GET_ARG(params, "SentOption"), TAG_REQ_IP) == NULL) {
+            // If not, use the new options but keep the requested IP
+            amxc_var_take_it(req_ip);
+        } else {
+            req_ip = NULL;
+        }
+    }
+    amxc_var_copy(&lease->sent_options, GET_ARG(params, "SentOption"));
+    if(req_ip != NULL) {
+        amxc_var_set_index(&lease->sent_options, -1, req_ip, AMXC_VAR_FLAG_DEFAULT);
+    }
+
+    // Set max msg size
+    if(option_list_find_tag(&lease->sent_options, TAG_DHCP_MAX_MSG_SIZE) == NULL) {
+        dhcp_lease_set_max_msg_size(lease);
+    }
+
+exit:
+    return;
+}
