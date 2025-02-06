@@ -1,3 +1,10 @@
+mod-dhcpv4c (0.13.8) unstable; urgency=medium
+
+  * DHCP Sent Options on the WAN
+  * adapt synt to prpl-foundation
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 06 Feb 2025 10:56:03 +0000
+
 mod-dhcpv4c (0.13.7) unstable; urgency=medium
 
   * [tr181-dhcpv4client] crash in sys_recv_dhcp_packet_raw -> sys_recv_checksum
