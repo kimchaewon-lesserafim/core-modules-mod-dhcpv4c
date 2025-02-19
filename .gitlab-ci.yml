@@ -1,7 +1,2 @@
-variables:
-  PC_PACKAGE_DEPS: libamxc libamxp libamxd libamxm libamxj sah-lib-sahtrace-dev libdhcpoptions # These dependencies are needed for creating debian packages.
-  PC_DOC_CHECK: "on"
-  BUILD_TARGET: mod-dhcpv4c
-
 include:
-  - remote: 'https://gitlab.com/soft.at.home/ci/gitlab-ci/raw/main/ambiorix-default-pipeline.yml'
+  - remote: 'https://gitlab.com/prpl-foundation/tooling/yml-templates/raw/main/.component-pipeline.yml'
