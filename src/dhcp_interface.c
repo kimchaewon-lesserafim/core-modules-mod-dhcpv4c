@@ -82,6 +82,10 @@
 
 static amxc_llist_t interfaces;
 
+void dhcp_interface_init(void) {
+    amxc_llist_init(&interfaces);
+}
+
 static void dhcp_interface_it_delete(amxc_llist_it_t* it) {
     dhcp_interface_t* intf = amxc_llist_it_get_data(it, dhcp_interface_t, it);
     dhcp_interface_delete(&intf);

@@ -78,6 +78,7 @@ typedef struct dhcp_interface {
     unsigned short tos;  // Type Of Service
 } dhcp_interface_t;
 
+void dhcp_interface_init(void);
 int dhcp_interface_cleanup(void);
 int dhcp_interface_new(dhcp_interface_t** intf, const char* name, const char* path);
 void dhcp_interface_delete(dhcp_interface_t** intf);

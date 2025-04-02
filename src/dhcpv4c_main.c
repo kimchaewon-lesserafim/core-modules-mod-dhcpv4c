@@ -310,6 +310,7 @@ static AMXM_CONSTRUCTOR mod_dhcpv4c_start(void) {
     ret |= amxm_module_add_function(mod, "dhcpv4c-config-update", dhcpv4c_config_update);
     ret |= amxm_module_add_function(mod, "dhcpv4c-get-statistics", dhcpv4c_get_statistics);
     ret |= amxm_module_add_function(mod, "dhcpv4c-clear-statistics", dhcpv4c_clear_statistics);
+    dhcp_interface_init();
     init_rand();
 
     return ret;
