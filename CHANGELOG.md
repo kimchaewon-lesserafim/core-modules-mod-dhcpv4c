@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.13.9 - 2025-04-03(10:21:43 +0000)
+
+### Other
+
+- - [MOD_DHCPV4C] interfaces llist is never initialized
+
 ## Release v0.13.8 - 2025-02-06(10:56:02 +0000)
 
 ### Other

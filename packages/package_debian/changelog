@@ -1,3 +1,9 @@
+mod-dhcpv4c (0.13.9) unstable; urgency=medium
+
+  * - [MOD_DHCPV4C] interfaces llist is never initialized
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 03 Apr 2025 10:21:43 +0000
+
 mod-dhcpv4c (0.13.8) unstable; urgency=medium
 
   * DHCP Sent Options on the WAN
