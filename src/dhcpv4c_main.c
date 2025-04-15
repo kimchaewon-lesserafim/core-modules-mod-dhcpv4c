@@ -144,6 +144,7 @@ static int dhcpv4c_set_state_stop(UNUSED const char* function_name,
     dhcp_interface_t* intf = NULL;
     const char* intf_path = GET_CHAR(args, "Interface");
     const char* ifname = GET_CHAR(args, "IfName");
+    bool release = GET_BOOL(args, "ReleaseOnExit");
     int rv = -1;
 
     when_str_empty_trace(intf_path, exit, ERROR, "Given interface path is empty");
@@ -160,7 +161,9 @@ static int dhcpv4c_set_state_stop(UNUSED const char* function_name,
         intf->lease->release_reboot_done = false;
     }
 
-    dhcp_state_release(intf->lease);
+    if(release) {
+        dhcp_state_release(intf->lease);
+    }
     dhcp_lease_disable(intf->lease);
 
     rv = 0;
