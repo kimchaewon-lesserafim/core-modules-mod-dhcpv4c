@@ -1,3 +1,9 @@
+mod-dhcpv4c (0.14.0) unstable; urgency=medium
+
+  * [DHCPv4 client] Make sending DHCP release when client stops configurable
+
+ -- SAH bot <sahbot@softathome.com>  Wed, 16 Apr 2025 18:09:09 +0000
+
 mod-dhcpv4c (0.13.9) unstable; urgency=medium
 
   * - [MOD_DHCPV4C] interfaces llist is never initialized
