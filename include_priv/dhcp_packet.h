@@ -62,6 +62,7 @@
 #if !defined(__DHCP_PACKET_H__)
 #define __DHCP_PACKET_H__
 
+#include <netpacket/packet.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
@@ -164,6 +165,7 @@ void dhcp_packet_init(dhcp_packet_t* packet);
 
 // recv a packet from raw socket
 int sys_recv_dhcp_packet_raw(int s, dhcp_packet_t* packet, unsigned char bootp_opcode);
+int sys_recv_dhcp_packet_raw_parse(struct sockaddr_ll* from, const void* data, int data_len, dhcp_packet_t* packet, unsigned char bootp_opcode);
 
 // send packet on the socket
 int sys_send_dhcp_packet(int s, dhcp_packet_t* packet, uint32_t local_ip);
