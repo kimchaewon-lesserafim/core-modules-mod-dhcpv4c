@@ -84,7 +84,6 @@
 #include "mod_dhcpv4c.h"
 
 #define MAX_IPHDR_LEN 60
-#define UDPHDR_LEN 8
 
 // pseudo header for udp checksum
 struct pheader {
@@ -289,27 +288,34 @@ int sys_send_dhcp_packet(int s, dhcp_packet_t* packet, uint32_t local_ip) {
 }
 
 // check the UDP checksum of a received packet, return 1(true) if ok, 0 if not.
-static int sys_recv_checksum(struct iphdr* iphdr, struct udphdr* udph) {
+static bool sys_recv_checksum(struct iphdr* iphdr, struct udphdr* udph) {
     struct pheader* psh;
     unsigned short packet_csum = 0;
     unsigned int psize = 0;
+    unsigned int udpsize = 0;
     char* pseudogram = NULL;
     unsigned short csum = 0;
-    int ret = 1;
+    bool valid = false;
 
 #ifdef __FAVOR_BSD
-    psize = sizeof(struct pheader) + ntohs(udph->uh_ulen);
+    udpsize = ntohs(udph->uh_ulen);
     packet_csum = ntohs(udph->uh_sum);
     udph->uh_sum = htons(0);
 #else
-    psize = sizeof(struct pheader) + ntohs(udph->len);
+    udpsize = ntohs(udph->len);
     packet_csum = ntohs(udph->check);
     udph->check = htons(0);
 #endif
 
-    when_true_trace(packet_csum == 0, exit, NOTICE, "Checksum is 0, ignore it");
-    when_true_trace(psize < sizeof(struct pheader) + sizeof(struct udphdr), exit, ERROR, "Malformed UDP packet");
+    when_true_trace(udpsize < sizeof(struct udphdr), exit, ERROR, "Malformed UDP packet : Length should be at least 8");
 
+    if(packet_csum == 0) {
+        SAH_TRACEZ_NOTICE(ME, "Checksum is 0, ignore it");
+        valid = true;
+        goto exit;
+    }
+
+    psize = udpsize + sizeof(struct pheader);
     pseudogram = (char*) calloc(1, psize);
     when_null_trace(pseudogram, exit, ERROR, "Failed to allocate pseudogram");
     psh = (struct pheader*) pseudogram;
@@ -317,21 +323,79 @@ static int sys_recv_checksum(struct iphdr* iphdr, struct udphdr* udph) {
     psh->dst = iphdr->daddr;
     psh->placeholder = 0;
     psh->protocol = IPPROTO_UDP;
-#ifdef __FAVOR_BSD
-    psh->len = udph->uh_ulen;
-#else
-    psh->len = udph->len;
-#endif
-    memcpy(pseudogram + sizeof(struct pheader), (char*) udph, ntohs(psh->len));
-    SAH_TRACEZ_INFO(ME, "Header len[%zu], (udp + data len)[%d]", sizeof(struct pheader), ntohs(psh->len));
+    psh->len = htons(udpsize);
+
+    memcpy(pseudogram + sizeof(struct pheader), (char*) udph, udpsize);
+    SAH_TRACEZ_INFO(ME, "Header len[%zu], (udp + data len)[%d]", sizeof(struct pheader), udpsize);
 
     csum = checksum(pseudogram, psize);
     free(pseudogram);
-    when_true_trace(ntohs(csum) == packet_csum, exit, NOTICE, "Checksum match[0x%x]", ntohs(csum));
+    when_false_trace(ntohs(csum) == packet_csum, exit, NOTICE, "Checksum does not match[0x%x - 0x%x], ignore packet.", ntohs(csum), packet_csum);
 
-    SAH_TRACEZ_NOTICE(ME, "Checksum does not match[0x%x - 0x%x], ignore packet.", ntohs(csum), packet_csum);
+    SAH_TRACEZ_NOTICE(ME, "Checksum match[0x%x]", ntohs(csum));
+    valid = true;
+exit:
+    return valid;
+}
+
+int sys_recv_dhcp_packet_raw_parse(struct sockaddr_ll* from, const void* data, int data_len, dhcp_packet_t* packet, unsigned char bootp_opcode) {
+    struct iphdr* iphdr = NULL;
+    struct udphdr* udph = NULL;
+    uint16_t iphdr_len = 0;
+    uint32_t tot_hdr_min = sizeof(struct iphdr) + sizeof(struct udphdr);
+    uint32_t tot_hdr_len = 0;
+    uint32_t tot_len = 0;
+    uint32_t packet_size = 0;
+    int ret = -1;
+
+    when_true_trace(data_len == 0, exit, WARNING, "Recvfrom perfomed an orderly shutdown");
+    when_true_trace((uint32_t) data_len < tot_hdr_min, exit, WARNING, "Received packet size[%d] is lower than minimum IP and UDP header[%u]", data_len, tot_hdr_min);
+
+    iphdr = (struct iphdr*) data;
+    iphdr_len = iphdr->ihl * 4;
+    tot_hdr_len = iphdr_len + sizeof(struct udphdr);
+    when_true_trace((uint32_t) data_len < tot_hdr_len, exit, WARNING, "Received packet size[%d] is lower than IP header + UDP header len[%u]", data_len, tot_hdr_len);
+
+    udph = (struct udphdr*) (data + iphdr_len);
+    tot_len = iphdr_len + ntohs(udph->len);
+    when_false_trace((uint32_t) data_len == tot_len, exit, WARNING, "Received packet size[%d] is different than IP header + UDP header + UPD data len[%u]", data_len, tot_len);
+
+    // check UDP checksum, using a pseudo header
+    when_false_trace(sys_recv_checksum(iphdr, udph), exit, WARNING, "Checksum error");
+
+    packet_size = data_len - tot_hdr_len;
+    if(packet_size > sizeof(packet->raw)) {
+        SAH_TRACEZ_WARNING(ME, "Received packet size[%d] bigger than dhcp_raw_packet_t size[%zu]",
+                           packet_size, sizeof(packet->raw));
+        packet->packet_size = sizeof(packet->raw);
+    } else {
+        packet->packet_size = packet_size;
+    }
+
+    memcpy(&packet->raw, (void*) udph + sizeof(struct udphdr), packet->packet_size);
+
+    // copy mac address, that's why we do this raw socket magic
+    packet->sll_halen = from->sll_halen;
+    memcpy(packet->sll_addr, from->sll_addr, from->sll_halen);
+
+    packet->other.sin_intf = from->sll_ifindex;
+    packet->saddr = iphdr->saddr;
+    SAH_TRACEZ_INFO(ME, "Received packet ifindex[%d], saddr[%lx]",
+                    packet->other.sin_intf, (unsigned long) ntohl(packet->saddr));
+
+    when_true_trace(packet->raw.opcode != bootp_opcode, exit, ERROR,
+                    "Packet opcode(%d != BOOTREQUEST) is wrong", packet->raw.opcode);
+    when_true(packet->raw.hlen > CHADDR_LEN, exit);
+
+    // scan options
+    parse_dhcpoptions(packet);
+
+    // extract DHCP message type
+    if(packet->options_valid && (packet->dhcp_option[TAG_DHCP_MSG_TYPE].len == 1)) {
+        packet->packet_type = (dhcp_msg_type_t) *(packet->dhcp_option[TAG_DHCP_MSG_TYPE].value_ptr);
+    }
+
     ret = 0;
-
 exit:
     return ret;
 }
@@ -341,70 +405,20 @@ int sys_recv_dhcp_packet_raw(int s, dhcp_packet_t* packet, unsigned char bootp_o
     socklen_t addr_len = sizeof(from);
     int buff_siz = 0;
     char* buff = NULL;
-    int n = 0;
-    struct iphdr* iphdr = NULL;
-    struct udphdr* udph = NULL;
-    uint16_t iphdr_len = 0;
-    uint32_t packet_size = 0;
-    int csum_ok = 0;
+    int data_len = 0;
     int ret = -1;
 
-    when_null_trace(packet, out_nofree, ERROR, "Packet is NULL");
-    buff_siz = sizeof(packet->raw) + MAX_IPHDR_LEN + UDPHDR_LEN; //room for IP-header
+    when_null_trace(packet, out, ERROR, "Packet is NULL");
+    buff_siz = sizeof(packet->raw) + MAX_IPHDR_LEN + sizeof(struct udphdr); //room for IP-header
 
     buff = (char*) calloc(1, buff_siz);
-    when_null_trace(buff, out_nofree, ERROR, "Calloc failed");
+    when_null_trace(buff, out, ERROR, "Calloc failed");
 
     memset(&from, 0, addr_len);
-    n = recvfrom(s, buff, buff_siz, 0, (struct sockaddr*) &from, &addr_len);
-    when_true_trace(n < 0, out, ERROR, "Error in recvfrom[%s]", strerror(errno));
-    when_true_trace(n == 0, out, WARNING, "Recvfrom perfomed an orderly shutdown");
-
-    iphdr = (struct iphdr*) buff;
-    udph = (struct udphdr*) (buff + iphdr->ihl * 4);
-    iphdr_len = iphdr->ihl;
-    SAH_TRACEZ_INFO(ME, "Received packet size[%d], ip header len[%d]", n, iphdr_len);
-
-    // check UDP checksum, using a pseudo header
-    csum_ok = sys_recv_checksum(iphdr, udph);
-    when_true_trace(csum_ok == 0, out, WARNING, "Checksum error");
-
-    packet_size = n - (UDPHDR_LEN + (iphdr_len * 4));
-    if(packet_size > sizeof(packet->raw)) {
-        SAH_TRACEZ_WARNING(ME, "Received packet size[%d] bigger than dhcp_raw_packet_t size[%zu]",
-                           packet_size, sizeof(packet->raw));
-        packet->packet_size = sizeof(packet->raw);
-    } else {
-        packet->packet_size = packet_size;
-    }
-
-    memcpy(&packet->raw, buff + UDPHDR_LEN + (iphdr_len * 4), packet->packet_size);
-
-    // copy mac address, that's why we do this raw socket magic
-    packet->sll_halen = from.sll_halen;
-    memcpy(packet->sll_addr, from.sll_addr, from.sll_halen);
-
-    packet->other.sin_intf = from.sll_ifindex;
-    packet->saddr = iphdr->saddr;
-    SAH_TRACEZ_INFO(ME, "Received packet ifindex[%d], saddr[%lx]",
-                    packet->other.sin_intf, (unsigned long) ntohl(packet->saddr));
-
-    when_true_trace(packet->raw.opcode != bootp_opcode, out, ERROR,
-                    "Packet opcode(%d != BOOTREQUEST) is wrong", packet->raw.opcode);
-
-    when_true(packet->raw.hlen > CHADDR_LEN, out);
-
-    // scan options
-    parse_dhcpoptions(packet);
-
-    // extract DHCP message type
-    if(packet->options_valid && (packet->dhcp_option[TAG_DHCP_MSG_TYPE].len == 1)) {
-        packet->packet_type = (dhcp_msg_type_t) *(packet->dhcp_option[TAG_DHCP_MSG_TYPE].value_ptr);
-    }
-    ret = 0;
-
+    data_len = recvfrom(s, buff, buff_siz, 0, (struct sockaddr*) &from, &addr_len);
+    when_true_trace(data_len < 0, out, ERROR, "Error in recvfrom[%s]", strerror(errno));
+    ret = sys_recv_dhcp_packet_raw_parse(&from, buff, data_len, packet, bootp_opcode);
 out:
     free(buff);
-out_nofree:
     return ret;
 }
