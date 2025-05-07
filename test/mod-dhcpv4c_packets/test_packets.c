@@ -70,7 +70,6 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <sys/socket.h>
-#include <linux/if_packet.h>
 #include <net/ethernet.h>
 #include <unistd.h>
 #include <amxc/amxc.h>

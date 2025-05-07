@@ -3,3 +3,7 @@ output/*
 *.out
 tags
 *.swp
+test/fuzzer/corpus/*
+test/fuzzer/output/*
+test/fuzzer/*.log
+fuzz_dhcp_packet
