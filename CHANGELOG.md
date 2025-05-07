@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.15.0 - 2025-05-07(10:07:35 +0000)
+
+### Other
+
+- [TR181-DHCPv4Client] Invalid UDP header length crashes plugin
+
 ## Release v0.14.0 - 2025-04-16(18:09:09 +0000)
 
 ### Other
