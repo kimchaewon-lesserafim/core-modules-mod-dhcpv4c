@@ -1,3 +1,9 @@
+mod-dhcpv4c (0.15.1) unstable; urgency=medium
+
+  * [DHCPv4Client] ResetOnPhysDownTimeout not working anymore
+
+ -- SAH bot <sahbot@softathome.com>  Thu, 05 Jun 2025 13:38:41 +0000
+
 mod-dhcpv4c (0.15.0) unstable; urgency=medium
 
   * [TR181-DHCPv4Client] Invalid UDP header length crashes plugin

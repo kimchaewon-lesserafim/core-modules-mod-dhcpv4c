@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.15.1 - 2025-06-05(13:38:40 +0000)
+
+### Other
+
+- [DHCPv4Client] ResetOnPhysDownTimeout not working anymore
+
 ## Release v0.15.0 - 2025-05-07(10:07:35 +0000)
 
 ### Other
