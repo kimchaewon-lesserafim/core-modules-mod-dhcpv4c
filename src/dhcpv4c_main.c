@@ -82,6 +82,7 @@
 #include "dhcp_util.h"
 #include "dhcp_txoption.h"
 #include "dhcp_stat.h"
+#include "dhcp_dm.h"
 
 static int dhcpv4c_set_state_start(UNUSED const char* function_name,
                                    amxc_var_t* args,
@@ -163,6 +164,10 @@ static int dhcpv4c_set_state_stop(UNUSED const char* function_name,
 
     if(release) {
         dhcp_state_release(intf->lease);
+    } else {
+        // Directly put the lease in IDLE state and update DM
+        dhcp_state_stop(intf->lease);
+        dhcp_dm_update(intf->lease);
     }
     dhcp_lease_disable(intf->lease);
 
